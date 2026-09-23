@@ -37,18 +37,25 @@ export function Navbar() {
   }, []);
 
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-        solid ? "bg-cream/85 backdrop-blur-md shadow-[0_1px_0_rgba(14,31,22,0.08)]" : "bg-transparent",
-      )}
-    >
+    <>
+      <header
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 transition-all duration-300",
+          solid ? "bg-cream/85 backdrop-blur-md shadow-[0_1px_0_rgba(14,31,22,0.08)]" : "bg-transparent",
+        )}
+      >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 lg:px-10">
         <Link to="/" onClick={() => setOpen(false)}>
           <Logo tone="dark" size="sm" />
         </Link>
 
-        <nav className="hidden items-center gap-9 lg:flex">
+        {/*
+          Full nav only from xl (1280px): at lg (1024px) there isn't enough
+          room for logo + 7 links + cart + CTA without wrapping ("How It
+          Works" would break onto two lines) -- the mobile menu covers that
+          gap cleanly instead of a cramped in-between layout.
+        */}
+        <nav className="hidden items-center gap-7 xl:flex">
           {links.map((link) => (
             <NavLink
               key={link.href}
@@ -81,13 +88,13 @@ export function Navbar() {
 
           <Link
             to="/contact"
-            className="hidden items-center rounded-full bg-forest-900 px-6 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-forest-800 lg:inline-flex"
+            className="hidden items-center rounded-full bg-forest-900 px-6 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-forest-800 xl:inline-flex"
           >
             Get in Touch
           </Link>
 
           <button
-            className="text-forest-950 lg:hidden"
+            className="text-forest-950 xl:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -96,10 +103,8 @@ export function Navbar() {
         </div>
       </div>
 
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
-
       {open && (
-        <div className="border-t border-forest-900/10 bg-cream px-6 py-6 lg:hidden">
+        <div className="border-t border-forest-900/10 bg-cream px-6 py-6 xl:hidden">
           <nav className="flex flex-col gap-5">
             {links.map((link) => (
               <NavLink
@@ -121,6 +126,16 @@ export function Navbar() {
           </nav>
         </div>
       )}
-    </header>
+      </header>
+
+      {/*
+        Rendered outside <header> deliberately: that element gets
+        backdrop-blur when scrolled/non-home, and backdrop-filter creates a
+        new containing block for fixed-position descendants -- which broke
+        this drawer's full-viewport positioning, rendering it clipped to the
+        header's own (short) box instead of the screen.
+      */}
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+    </>
   );
 }

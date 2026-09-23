@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { X, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { X, Minus, Plus, ShoppingBag, Trash2, Leaf } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +44,9 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             <ul className="space-y-5">
               {lines.map((line) => (
                 <li key={line.id} className="flex items-start gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest-900/8 text-forest-900">
+                    <Leaf className="h-5 w-5" />
+                  </span>
                   <div className="flex-1">
                     <p className="font-medium text-forest-950">{line.name}</p>
                     <p className="text-xs text-ink-500">{line.unit}</p>
