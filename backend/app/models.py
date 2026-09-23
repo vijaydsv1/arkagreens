@@ -41,6 +41,13 @@ class Order(Base):
     total: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
+    # "cod_inquiry" (existing no-payment flow) or "razorpay"
+    payment_method: Mapped[str] = mapped_column(String(20), default="cod_inquiry")
+    # "not_applicable" (cod_inquiry) | "pending" | "paid" | "failed"
+    payment_status: Mapped[str] = mapped_column(String(20), default="not_applicable")
+    razorpay_order_id: Mapped[str | None] = mapped_column(String(100), nullable=True, default=None)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(100), nullable=True, default=None)
+
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan"
     )

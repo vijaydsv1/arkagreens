@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 load_dotenv()
 
 from app.database import Base, engine  # noqa: E402
-from app.routers import contact, newsletter, orders  # noqa: E402
+from app.routers import contact, newsletter, orders, payments  # noqa: E402
 
 Base.metadata.create_all(bind=engine)
 
@@ -29,6 +29,7 @@ app.add_middleware(
 app.include_router(contact.router)
 app.include_router(newsletter.router)
 app.include_router(orders.router)
+app.include_router(payments.router)
 
 
 @app.get("/api/health")

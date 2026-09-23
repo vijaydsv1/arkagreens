@@ -1,6 +1,12 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8001";
 
-class ApiError extends Error {}
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
@@ -13,6 +19,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     const detail = await res.json().catch(() => null);
     throw new ApiError(
       typeof detail?.detail === "string" ? detail.detail : "Something went wrong. Please try again.",
+      res.status,
     );
   }
 
@@ -52,4 +59,28 @@ export interface OrderPayload {
 
 export function submitOrder(payload: OrderPayload) {
   return post<{ id: number; total: number }>("/api/orders", payload);
+}
+
+export type PaymentOrderPayload = OrderPayload;
+
+export interface PaymentOrderResult {
+  db_order_id: number;
+  razorpay_order_id: string;
+  amount: number;
+  currency: string;
+  key_id: string;
+}
+
+export function createPaymentOrder(payload: PaymentOrderPayload) {
+  return post<PaymentOrderResult>("/api/payments/create-order", payload);
+}
+
+export interface PaymentVerifyPayload {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+export function verifyPayment(payload: PaymentVerifyPayload) {
+  return post<{ db_order_id: number; payment_status: string }>("/api/payments/verify", payload);
 }

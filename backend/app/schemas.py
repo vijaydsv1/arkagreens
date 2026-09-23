@@ -51,3 +51,31 @@ class OrderRead(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class PaymentOrderCreate(BaseModel):
+    customer_name: str = Field(min_length=1, max_length=200)
+    phone: str = Field(min_length=6, max_length=30)
+    email: EmailStr
+    address: str = Field(min_length=1, max_length=2000)
+    notes: str = Field(default="", max_length=2000)
+    items: list[OrderItemCreate] = Field(min_length=1)
+
+
+class PaymentOrderResponse(BaseModel):
+    db_order_id: int
+    razorpay_order_id: str
+    amount: int
+    currency: str
+    key_id: str
+
+
+class PaymentVerify(BaseModel):
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+
+class PaymentVerifyResponse(BaseModel):
+    db_order_id: int
+    payment_status: str

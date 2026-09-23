@@ -1,11 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, ShoppingBag } from "lucide-react";
+import { CheckCircle2, ShoppingBag, CreditCard } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/context/CartContext";
-import { submitOrder } from "@/lib/api";
+import { submitOrder, createPaymentOrder, verifyPayment, ApiError } from "@/lib/api";
+import { openRazorpayCheckout } from "@/lib/razorpay";
 
 function formatINR(value: number) {
   return `₹${value.toLocaleString("en-IN")}`;
@@ -19,10 +20,28 @@ export function Checkout() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [orderId, setOrderId] = useState<number | null>(null);
+  const [paidOrderId, setPaidOrderId] = useState<number | null>(null);
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  }
+
+  function buildOrderPayload() {
+    return {
+      customer_name: form.name,
+      phone: form.phone,
+      email: form.email,
+      address: form.address,
+      notes: form.notes,
+      items: lines.map((l) => ({
+        name: l.name,
+        unit: l.unit,
+        unit_price: l.unitPrice,
+        quantity: l.quantity,
+      })),
+    };
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -34,19 +53,7 @@ export function Checkout() {
     setError("");
     setSubmitting(true);
     try {
-      const result = await submitOrder({
-        customer_name: form.name,
-        phone: form.phone,
-        email: form.email,
-        address: form.address,
-        notes: form.notes,
-        items: lines.map((l) => ({
-          name: l.name,
-          unit: l.unit,
-          unit_price: l.unitPrice,
-          quantity: l.quantity,
-        })),
-      });
+      const result = await submitOrder(buildOrderPayload());
       setOrderId(result.id);
       clear();
     } catch (err) {
@@ -54,6 +61,76 @@ export function Checkout() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handlePayNow() {
+    if (!form.name || !form.phone || !form.email || !form.address) {
+      setError("Please fill in all required fields");
+      return;
+    }
+    setError("");
+    setPaying(true);
+    try {
+      const payOrder = await createPaymentOrder(buildOrderPayload());
+      await openRazorpayCheckout({
+        key: payOrder.key_id,
+        amount: payOrder.amount,
+        currency: payOrder.currency,
+        order_id: payOrder.razorpay_order_id,
+        name: "Arka Greens",
+        description: "Order payment",
+        prefill: { name: form.name, email: form.email, contact: form.phone },
+        theme: { color: "#142a1e" },
+        handler: async (response) => {
+          try {
+            await verifyPayment(response);
+            setPaidOrderId(payOrder.db_order_id);
+            clear();
+          } catch (err) {
+            setError(
+              err instanceof Error
+                ? err.message
+                : "Payment verification failed. Please contact us before retrying.",
+            );
+          } finally {
+            setPaying(false);
+          }
+        },
+        modal: { ondismiss: () => setPaying(false) },
+      });
+    } catch (err) {
+      setPaying(false);
+      if (err instanceof ApiError && err.status === 503) {
+        setError(`${err.message} (see "Submit as Order Inquiry" below)`);
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
+    }
+  }
+
+  if (paidOrderId !== null) {
+    return (
+      <>
+        <PageHero eyebrow="Payment Received" title="Thank You!" />
+        <section className="py-24 md:py-32">
+          <Container>
+            <div className="mx-auto max-w-lg rounded-2xl border border-gold-500/30 bg-white p-10 text-center">
+              <CheckCircle2 className="mx-auto h-10 w-10 text-gold-600" />
+              <h2 className="mt-5 font-display text-2xl font-semibold text-forest-950">
+                Order #{paidOrderId} confirmed &amp; paid
+              </h2>
+              <p className="mt-3 text-ink-500">
+                Your payment was received successfully. We&rsquo;ll get your order ready and reach
+                out with delivery details shortly.
+              </p>
+              <Button href="/products" variant="outline" className="mt-8">
+                Continue Browsing
+              </Button>
+            </div>
+          </Container>
+        </section>
+      </>
+    );
   }
 
   if (orderId !== null) {
@@ -68,9 +145,8 @@ export function Checkout() {
                 Order #{orderId} received
               </h2>
               <p className="mt-3 text-ink-500">
-                This is an order inquiry, not a payment — we don&rsquo;t take payment online yet.
-                Our team will call or email you shortly to confirm availability and arrange
-                payment on delivery.
+                This is a pay-later inquiry, not a payment. Our team will call or email you
+                shortly to confirm availability and arrange payment on delivery.
               </p>
               <Button href="/products" variant="outline" className="mt-8">
                 Continue Browsing
@@ -105,8 +181,8 @@ export function Checkout() {
     <>
       <PageHero
         eyebrow="Checkout"
-        title="Complete Your Order Inquiry"
-        description="No payment is taken online — we'll confirm your order and arrange payment on delivery."
+        title="Complete Your Order"
+        description="Pay securely online with Razorpay, or submit as a pay-later inquiry and we'll arrange payment on delivery."
       />
 
       <section className="py-24 md:py-32">
@@ -177,12 +253,29 @@ export function Checkout() {
                 />
               </div>
               {error && <p className="text-sm text-red-600">{error}</p>}
+
+              <button
+                type="button"
+                onClick={handlePayNow}
+                disabled={paying || submitting}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-forest-900 py-3.5 text-sm font-medium text-cream transition-colors hover:bg-forest-800 disabled:opacity-60"
+              >
+                <CreditCard className="h-4 w-4" />
+                {paying ? "Opening Payment..." : `Pay ${formatINR(subtotal)} Now`}
+              </button>
+
+              <div className="flex items-center gap-4 text-xs text-ink-500">
+                <span className="h-px flex-1 bg-forest-900/10" />
+                or
+                <span className="h-px flex-1 bg-forest-900/10" />
+              </div>
+
               <button
                 type="submit"
-                disabled={submitting}
-                className="w-full rounded-full bg-forest-900 py-3.5 text-sm font-medium text-cream transition-colors hover:bg-forest-800 disabled:opacity-60"
+                disabled={submitting || paying}
+                className="w-full rounded-full border border-forest-900/25 py-3.5 text-sm font-medium text-forest-900 transition-colors hover:bg-forest-900/5 disabled:opacity-60"
               >
-                {submitting ? "Submitting..." : "Submit Order Inquiry"}
+                {submitting ? "Submitting..." : "Submit as Order Inquiry (Pay Later)"}
               </button>
             </form>
 
