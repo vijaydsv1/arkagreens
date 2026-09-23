@@ -8,6 +8,7 @@ import { CartProvider } from "@/context/CartContext";
 import { Home } from "@/pages/Home";
 import { About } from "@/pages/About";
 import { Products } from "@/pages/Products";
+import { ProductDetail } from "@/pages/ProductDetail";
 import { Benefits } from "@/pages/Benefits";
 import { HowItWorks } from "@/pages/HowItWorks";
 import { Testimonials } from "@/pages/Testimonials";
@@ -57,6 +58,7 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/products" element={<Products />} />
+              <Route path="/products/:id" element={<ProductDetail />} />
               <Route path="/benefits" element={<Benefits />} />
               <Route path="/how-it-works" element={<HowItWorks />} />
               <Route path="/workshops" element={<Workshops />} />

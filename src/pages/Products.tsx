@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Leaf, Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Container } from "@/components/ui/Container";
@@ -24,13 +25,17 @@ export function ProductCard({ item }: { item: ProductItem }) {
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-forest-900/8 bg-white transition-all duration-300 hover:border-gold-500/40 hover:shadow-soft">
-      <div className="flex h-32 items-center justify-center bg-forest-900/[0.05]">
+      <Link to={`/products/${item.id}`} className="flex h-32 items-center justify-center bg-forest-900/[0.05]">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-forest-900 shadow-sm transition-colors group-hover:bg-gold-400 group-hover:text-forest-950">
           <Leaf className="h-6 w-6" />
         </span>
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-display text-base font-semibold text-forest-950">{item.name}</h3>
+        <Link to={`/products/${item.id}`}>
+          <h3 className="font-display text-base font-semibold text-forest-950 transition-colors hover:text-gold-600">
+            {item.name}
+          </h3>
+        </Link>
         <p className="mt-1 flex-1 text-xs text-ink-500">{item.benefits}</p>
 
         <div className="mt-4 flex items-center justify-between">
