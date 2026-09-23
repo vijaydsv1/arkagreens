@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Leaf, Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -6,29 +6,35 @@ import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
 import { useCart } from "@/context/CartContext";
-import { microgreens, sprouts, edibleFlowers, growKits, type ProductItem } from "@/data/products";
+import { fetchProducts, type Product } from "@/lib/api";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8001";
 
 const tabs = [
-  { key: "microgreens", label: "Microgreens", items: microgreens },
-  { key: "sprouts", label: "Sprouts", items: sprouts },
-  { key: "flowers", label: "Edible Flowers", items: edibleFlowers },
+  { key: "microgreen", label: "Microgreens" },
+  { key: "sprout", label: "Sprouts" },
+  { key: "flower", label: "Edible Flowers" },
 ] as const;
 
 export function formatINR(value: number) {
   return `₹${value.toLocaleString("en-IN")}`;
 }
 
-export function ProductCard({ item }: { item: ProductItem }) {
+export function ProductCard({ item }: { item: Product }) {
   const { lines, addItem, setQuantity } = useCart();
   const line = lines.find((l) => l.id === item.id);
   const quantity = line?.quantity ?? 0;
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-forest-900/8 bg-white transition-all duration-300 hover:border-gold-500/40 hover:shadow-soft">
-      <Link to={`/products/${item.id}`} className="flex h-32 items-center justify-center bg-forest-900/[0.05]">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-forest-900 shadow-sm transition-colors group-hover:bg-gold-400 group-hover:text-forest-950">
-          <Leaf className="h-6 w-6" />
-        </span>
+      <Link to={`/products/${item.id}`} className="flex h-32 items-center justify-center overflow-hidden bg-forest-900/[0.05]">
+        {item.image_url ? (
+          <img src={`${API_URL}${item.image_url}`} alt={item.name} className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-forest-900 shadow-sm transition-colors group-hover:bg-gold-400 group-hover:text-forest-950">
+            <Leaf className="h-6 w-6" />
+          </span>
+        )}
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <Link to={`/products/${item.id}`}>
@@ -47,7 +53,11 @@ export function ProductCard({ item }: { item: ProductItem }) {
           </div>
         </div>
 
-        {quantity === 0 ? (
+        {item.stock_quantity <= 0 ? (
+          <span className="mt-4 inline-flex items-center justify-center rounded-full bg-forest-900/8 py-2.5 text-sm font-medium text-ink-500">
+            Out of Stock
+          </span>
+        ) : quantity === 0 ? (
           <button
             onClick={() =>
               addItem({ id: item.id, name: item.name, unit: item.unit, unitPrice: item.price })
@@ -81,7 +91,7 @@ export function ProductCard({ item }: { item: ProductItem }) {
   );
 }
 
-function ProductGrid({ items }: { items: ProductItem[] }) {
+function ProductGrid({ items }: { items: Product[] }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {items.map((item, i) => (
@@ -94,9 +104,19 @@ function ProductGrid({ items }: { items: ProductItem[] }) {
 }
 
 export function Products() {
-  const [active, setActive] = useState<(typeof tabs)[number]["key"]>("microgreens");
-  const activeTab = tabs.find((t) => t.key === active) ?? tabs[0];
+  const [active, setActive] = useState<(typeof tabs)[number]["key"]>("microgreen");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const { lines, addItem, setQuantity } = useCart();
+
+  useEffect(() => {
+    fetchProducts()
+      .then(setProducts)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const activeItems = products.filter((p) => p.category === active);
+  const growKits = products.filter((p) => p.category === "kit");
 
   return (
     <>
@@ -126,15 +146,19 @@ export function Products() {
           </div>
 
           <p className="mb-10 max-w-2xl text-ink-500">
-            {active === "microgreens" &&
+            {active === "microgreen" &&
               "Harvested at peak nutritional density. Each variety offers unique flavors and health benefits — perfect for salads, smoothies, and garnishes."}
-            {active === "sprouts" &&
+            {active === "sprout" &&
               "Living superfoods rich in natural enzymes and nutrients, grown in water and eaten whole."}
-            {active === "flowers" &&
+            {active === "flower" &&
               "Nature's colorful superfoods. Our edible flowers add visual beauty and nutritional value to salads, desserts, drinks, and culinary creations."}
           </p>
 
-          <ProductGrid items={activeTab.items} />
+          {loading ? (
+            <p className="text-ink-500">Loading products...</p>
+          ) : (
+            <ProductGrid items={activeItems} />
+          )}
         </Container>
       </section>
 
@@ -160,12 +184,12 @@ export function Products() {
                   <div
                     className={cn(
                       "h-full rounded-2xl bg-white p-8",
-                      kit.featured
+                      kit.is_featured
                         ? "border-2 border-gold-500 shadow-soft"
                         : "border border-forest-900/10",
                     )}
                   >
-                    {kit.featured && (
+                    {kit.is_featured && (
                       <span className="mb-4 inline-block rounded-full bg-gold-400 px-3 py-1 text-xs font-semibold text-forest-950">
                         Most Popular
                       </span>
@@ -174,7 +198,7 @@ export function Products() {
                       {kit.name}
                     </h3>
                     <ul className="mt-6 space-y-3">
-                      {kit.items.map((item) => (
+                      {(kit.details ?? []).map((item) => (
                         <li key={item} className="flex items-center gap-3 text-ink-700">
                           <Check className="h-4 w-4 shrink-0 text-gold-600" />
                           <span className="text-sm">{item}</span>
@@ -185,7 +209,7 @@ export function Products() {
                       <span className="font-display text-2xl font-semibold text-forest-950">
                         {formatINR(kit.price)}
                       </span>
-                      <span className="text-xs text-ink-500">{kit.tag}</span>
+                      <span className="text-xs text-ink-500">{kit.benefits}</span>
                     </div>
 
                     {quantity === 0 ? (

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -24,7 +25,7 @@ import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { useCart } from "@/context/CartContext";
 import { testimonials, certifications } from "@/data/content";
-import { microgreens, sprouts, edibleFlowers, growKits } from "@/data/products";
+import { fetchProducts, type Product } from "@/lib/api";
 import { ProductCard, formatINR } from "@/pages/Products";
 import heroMicrogreens from "@/assets/hero-microgreens.webp";
 import heroFlowers from "@/assets/hero-flowers.webp";
@@ -83,8 +84,7 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function FeaturedKitCard() {
-  const kit = growKits.find((k) => k.id === "kit-starter") ?? growKits[0];
+function FeaturedKitCard({ kit }: { kit: Product }) {
   const { lines, addItem, setQuantity } = useCart();
   const line = lines.find((l) => l.id === kit.id);
   const quantity = line?.quantity ?? 0;
@@ -98,7 +98,7 @@ function FeaturedKitCard() {
       </div>
       <div className="flex flex-1 flex-col p-5">
         <h3 className="font-display text-base font-semibold text-forest-950">{kit.name}</h3>
-        <p className="mt-1 flex-1 text-xs text-ink-500">{kit.tag}</p>
+        <p className="mt-1 flex-1 text-xs text-ink-500">{kit.benefits}</p>
         <div className="mt-4">
           <span className="font-display text-lg font-semibold text-forest-950">
             {formatINR(kit.price)}
@@ -137,12 +137,19 @@ function FeaturedKitCard() {
   );
 }
 
+const FEATURED_NAMES = ["Wheatgrass", "Mung Bean", "Nasturtium"];
+
 export function Home() {
-  const featured = [
-    microgreens.find((m) => m.name === "Wheatgrass")!,
-    sprouts.find((s) => s.name === "Mung Bean")!,
-    edibleFlowers.find((f) => f.name === "Nasturtium")!,
-  ];
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    fetchProducts().then(setProducts);
+  }, []);
+
+  const featured = FEATURED_NAMES.map((name) => products.find((p) => p.name === name)).filter(
+    (p): p is Product => Boolean(p),
+  );
+  const starterKit = products.find((p) => p.id === "kit-starter") ?? products.find((p) => p.category === "kit");
 
   return (
     <>
@@ -273,9 +280,11 @@ export function Home() {
                 <ProductCard item={item} />
               </Reveal>
             ))}
-            <Reveal delay={0.32}>
-              <FeaturedKitCard />
-            </Reveal>
+            {starterKit && (
+              <Reveal delay={0.32}>
+                <FeaturedKitCard kit={starterKit} />
+              </Reveal>
+            )}
           </div>
         </Container>
       </section>

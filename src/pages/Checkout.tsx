@@ -1,10 +1,11 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, useEffect, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, ShoppingBag, CreditCard } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { submitOrder, createPaymentOrder, verifyPayment, ApiError } from "@/lib/api";
 import { openRazorpayCheckout } from "@/lib/razorpay";
 
@@ -17,7 +18,16 @@ const emptyForm: FormState = { name: "", phone: "", email: "", address: "", note
 
 export function Checkout() {
   const { lines, subtotal, clear } = useCart();
+  const { user } = useAuth();
   const [form, setForm] = useState<FormState>(emptyForm);
+
+  // Logged-in customers get name/email prefilled -- the order is linked to
+  // their account server-side automatically via the session cookie either way.
+  useEffect(() => {
+    if (user) {
+      setForm((f) => ({ ...f, name: f.name || user.name, email: f.email || user.email }));
+    }
+  }, [user]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [paying, setPaying] = useState(false);

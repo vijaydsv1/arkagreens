@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app import models, schemas
+from app import auth, models, schemas
 from app.database import get_db
 from app.email import send_notification
 
@@ -9,10 +9,15 @@ router = APIRouter(prefix="/api/orders", tags=["orders"])
 
 
 @router.post("", response_model=schemas.OrderRead, status_code=201)
-def submit_order(payload: schemas.OrderCreate, db: Session = Depends(get_db)):
+def submit_order(
+    payload: schemas.OrderCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User | None = Depends(auth.get_optional_user),
+):
     total = sum(item.unit_price * item.quantity for item in payload.items)
 
     order = models.Order(
+        user_id=current_user.id if current_user else None,
         customer_name=payload.customer_name,
         phone=payload.phone,
         email=payload.email,

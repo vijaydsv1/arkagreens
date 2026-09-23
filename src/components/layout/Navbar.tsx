@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Menu, X, ShoppingBag } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X, ShoppingBag, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Logo } from "@/components/brand/Logo";
 
@@ -20,8 +21,17 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { itemCount } = useCart();
+  const { user, logout } = useAuth();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    setAccountMenuOpen(false);
+    await logout();
+    navigate("/");
+  }
 
   // Only the home page has a light hero behind the nav -- every other route
   // opens on the dark PageHero, so the transparent-until-scrolled treatment
@@ -85,6 +95,45 @@ export function Navbar() {
               </span>
             )}
           </button>
+
+          <div className="relative">
+            {user ? (
+              <>
+                <button
+                  onClick={() => setAccountMenuOpen((v) => !v)}
+                  aria-label="Account menu"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-forest-900/8 text-xs font-semibold text-forest-900 transition-colors hover:bg-forest-900/15"
+                >
+                  {user.name.charAt(0).toUpperCase()}
+                </button>
+                {accountMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-44 rounded-xl border border-forest-900/10 bg-cream py-2 shadow-soft">
+                    <Link
+                      to="/account"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block px-4 py-2 text-sm text-ink-700 hover:bg-forest-900/6"
+                    >
+                      My Account
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="block w-full px-4 py-2 text-left text-sm text-ink-700 hover:bg-forest-900/6"
+                    >
+                      Log Out
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-forest-950 transition-colors hover:bg-forest-900/8"
+                aria-label="Log in"
+              >
+                <User className="h-5 w-5" />
+              </Link>
+            )}
+          </div>
 
           <Link
             to="/contact"

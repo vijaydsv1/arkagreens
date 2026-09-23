@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import models, schemas
+from app import auth, models, schemas
 from app.database import get_db
 from app.email import send_notification
 
@@ -27,13 +27,18 @@ def _razorpay_client() -> razorpay.Client:
 
 
 @router.post("/create-order", response_model=schemas.PaymentOrderResponse, status_code=201)
-def create_payment_order(payload: schemas.PaymentOrderCreate, db: Session = Depends(get_db)):
+def create_payment_order(
+    payload: schemas.PaymentOrderCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User | None = Depends(auth.get_optional_user),
+):
     client = _razorpay_client()
 
     total = sum(item.unit_price * item.quantity for item in payload.items)
     amount_paise = round(total * 100)
 
     order = models.Order(
+        user_id=current_user.id if current_user else None,
         customer_name=payload.customer_name,
         phone=payload.phone,
         email=payload.email,
