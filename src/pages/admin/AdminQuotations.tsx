@@ -68,6 +68,10 @@ type FormState = {
   rounding_adjustment: string;
   notes: string;
   terms: string;
+  inclusions_title: string;
+  inclusions: string;
+  prepared_by: string;
+  prepared_by_title: string;
   items: ItemForm[];
 };
 
@@ -90,6 +94,10 @@ function emptyForm(): FormState {
     rounding_adjustment: "0",
     notes: "",
     terms: "",
+    inclusions_title: "",
+    inclusions: "",
+    prepared_by: "",
+    prepared_by_title: "",
     items: [{ ...emptyItem }],
   };
 }
@@ -144,6 +152,10 @@ export function AdminQuotations() {
       rounding_adjustment: String(quotation.rounding_adjustment),
       notes: quotation.notes,
       terms: quotation.terms,
+      inclusions_title: quotation.inclusions_title,
+      inclusions: quotation.inclusions,
+      prepared_by: quotation.prepared_by,
+      prepared_by_title: quotation.prepared_by_title,
       items: quotation.items.map((i) => ({
         name: i.name,
         description: i.description,
@@ -209,6 +221,10 @@ export function AdminQuotations() {
         rounding_adjustment: Number(form.rounding_adjustment) || 0,
         notes: form.notes,
         terms: form.terms,
+        inclusions_title: form.inclusions_title,
+        inclusions: form.inclusions,
+        prepared_by: form.prepared_by,
+        prepared_by_title: form.prepared_by_title,
         items: form.items
           .filter((i) => i.name.trim() && Number(i.unit_price) > 0 && Number(i.quantity) > 0)
           .map((i) => ({
@@ -294,6 +310,10 @@ export function AdminQuotations() {
       roundingAdjustment: quotation.rounding_adjustment,
       notes: quotation.notes || undefined,
       terms: quotation.terms || undefined,
+      inclusionsTitle: quotation.inclusions_title || undefined,
+      inclusions: quotation.inclusions || undefined,
+      preparedBy: quotation.prepared_by || undefined,
+      preparedByTitle: quotation.prepared_by_title || undefined,
     });
     setPreview({ doc, filename: `Quotation-${quotation.id}.pdf` });
   }
@@ -570,6 +590,51 @@ export function AdminQuotations() {
                   placeholder="e.g. -41 to round the total down to an agreed figure"
                   className={inputClass}
                 />
+              </div>
+
+              <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-forest-800">
+                What is included (optional, printed under the totals)
+              </p>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-forest-950">Heading</label>
+                <input
+                  value={form.inclusions_title}
+                  onChange={(e) => setForm((f) => ({ ...f, inclusions_title: e.target.value }))}
+                  placeholder="e.g. A complete kit for hands-on growing"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-forest-950">
+                  Points (one per line)
+                </label>
+                <textarea
+                  value={form.inclusions}
+                  onChange={(e) => setForm((f) => ({ ...f, inclusions: e.target.value }))}
+                  rows={4}
+                  placeholder={"Tray\nCocopeat\n3 seed varieties\nScissors and spray bottle"}
+                  className={inputClass}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-forest-950">Prepared by</label>
+                  <input
+                    value={form.prepared_by}
+                    onChange={(e) => setForm((f) => ({ ...f, prepared_by: e.target.value }))}
+                    placeholder="Name"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-forest-950">Designation</label>
+                  <input
+                    value={form.prepared_by_title}
+                    onChange={(e) => setForm((f) => ({ ...f, prepared_by_title: e.target.value }))}
+                    placeholder="e.g. Founder, Arka Greens"
+                    className={inputClass}
+                  />
+                </div>
               </div>
 
               <div>

@@ -192,6 +192,10 @@ class QuotationCreate(BaseModel):
     rounding_adjustment: float = Field(default=0, ge=-1000, le=1000)
     notes: str = Field(default="", max_length=2000)
     terms: str = Field(default="", max_length=4000)
+    inclusions_title: str = Field(default="", max_length=200)
+    inclusions: str = Field(default="", max_length=3000)
+    prepared_by: str = Field(default="", max_length=200)
+    prepared_by_title: str = Field(default="", max_length=200)
     items: list[QuotationItemCreate] = Field(min_length=1)
 
 
@@ -211,6 +215,10 @@ class QuotationUpdate(BaseModel):
     rounding_adjustment: float | None = Field(default=None, ge=-1000, le=1000)
     notes: str | None = Field(default=None, max_length=2000)
     terms: str | None = Field(default=None, max_length=4000)
+    inclusions_title: str | None = Field(default=None, max_length=200)
+    inclusions: str | None = Field(default=None, max_length=3000)
+    prepared_by: str | None = Field(default=None, max_length=200)
+    prepared_by_title: str | None = Field(default=None, max_length=200)
     status: str | None = Field(default=None, pattern="^(draft|sent|accepted|rejected)$")
     items: list[QuotationItemCreate] | None = None
 
@@ -243,6 +251,10 @@ class QuotationRead(BaseModel):
     rounding_adjustment: float
     notes: str
     terms: str
+    inclusions_title: str
+    inclusions: str
+    prepared_by: str
+    prepared_by_title: str
     status: str
     subtotal: float
     tax_amount: float
@@ -272,6 +284,10 @@ class InvoiceCreate(BaseModel):
     rounding_adjustment: float = Field(default=0, ge=-1000, le=1000)
     notes: str = Field(default="", max_length=2000)
     terms: str = Field(default="", max_length=4000)
+    inclusions_title: str = Field(default="", max_length=200)
+    inclusions: str = Field(default="", max_length=3000)
+    prepared_by: str = Field(default="", max_length=200)
+    prepared_by_title: str = Field(default="", max_length=200)
     status: str = Field(default="draft", pattern="^(draft|sent|partially_paid|paid|cancelled)$")
     amount_paid: float = Field(default=0, ge=0)
     payment_method: str = Field(default="", max_length=40)
@@ -296,6 +312,10 @@ class InvoiceUpdate(BaseModel):
     rounding_adjustment: float | None = Field(default=None, ge=-1000, le=1000)
     notes: str | None = Field(default=None, max_length=2000)
     terms: str | None = Field(default=None, max_length=4000)
+    inclusions_title: str | None = Field(default=None, max_length=200)
+    inclusions: str | None = Field(default=None, max_length=3000)
+    prepared_by: str | None = Field(default=None, max_length=200)
+    prepared_by_title: str | None = Field(default=None, max_length=200)
     status: str | None = Field(default=None, pattern="^(draft|sent|partially_paid|paid|cancelled)$")
     amount_paid: float | None = Field(default=None, ge=0)
     payment_method: str | None = Field(default=None, max_length=40)
@@ -322,6 +342,10 @@ class InvoiceRead(BaseModel):
     rounding_adjustment: float
     notes: str
     terms: str
+    inclusions_title: str
+    inclusions: str
+    prepared_by: str
+    prepared_by_title: str
     status: str
     amount_paid: float
     payment_method: str

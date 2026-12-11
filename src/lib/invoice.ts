@@ -248,6 +248,11 @@ export interface InvoiceDocumentOptions {
   taxLabel?: string;
   roundingAdjustment?: number;
   notes?: string;
+  /** "What's included" panel under the totals: a heading plus one bullet per line. */
+  inclusionsTitle?: string;
+  inclusions?: string;
+  preparedBy?: string;
+  preparedByTitle?: string;
   /** Per-document Terms & Conditions override. Falls back to the business
    * profile's default terms (Admin > Settings) when not given. */
   terms?: string;
@@ -524,9 +529,56 @@ export async function buildInvoicePdf(
   doc.setTextColor(...INK);
   y += words.length * 4.2 + 6;
 
+  // --- What's included (e.g. contents of a kit, scope of a session) ---------------
+  const bullets = (opts.inclusions ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (bullets.length > 0) {
+    const colTextW = (CONTENT_WIDTH - 10 - 8) / 2 - 5;
+    const half = Math.ceil(bullets.length / 2);
+    const columns = [bullets.slice(0, half), bullets.slice(half)];
+    const colHeights = columns.map((col) =>
+      col.reduce((h, t) => h + measure(doc, [{ text: t, size: 9 }], colTextW) + 1.4, 0),
+    );
+    const panelHeight = 17 + Math.max(...colHeights) + 2;
+    ensure(panelHeight + 4);
+    doc.setFillColor(...PANEL);
+    doc.rect(MARGIN, y, CONTENT_WIDTH, panelHeight, "F");
+    doc.setFillColor(...ACCENT);
+    doc.rect(MARGIN, y, 1.1, panelHeight, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.setTextColor(...FOREST);
+    doc.text(opts.inclusionsTitle || "What is included", MARGIN + 7, y + 8);
+    doc.setTextColor(...INK);
+    columns.forEach((col, ci) => {
+      let cy = y + 15;
+      const x = MARGIN + 7 + ci * (colTextW + 13);
+      col.forEach((t) => {
+        doc.setFillColor(...ACCENT);
+        doc.circle(x + 0.8, cy - 1.1, 0.7, "F");
+        cy = draw(doc, x + 4, cy, colTextW, [{ text: t, size: 9 }]) + 1.4;
+      });
+    });
+    y += panelHeight + 8;
+  }
+
   // --- Notes / Payment / Terms (two per row) --------------------------------------
   const blocks: { title: string; text: string }[] = [];
   if (opts.notes) blocks.push({ title: isInvoice ? "Notes" : "Quote notes", text: opts.notes });
+  if (!isInvoice && opts.taxRate > 0) {
+    blocks.push({
+      title: "GST",
+      text: `GST at ${opts.taxRate}% is added on the taxable items as shown in the totals. The applicable tax breakup will appear on the invoice.`,
+    });
+  }
+  if (opts.preparedBy) {
+    blocks.push({
+      title: "Prepared by",
+      text: [opts.preparedBy, opts.preparedByTitle].filter(Boolean).join("\n"),
+    });
+  }
   if (isInvoice && (business.bank_name || business.bank_account_number)) {
     blocks.push({
       title: "Payment details",

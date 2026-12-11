@@ -44,6 +44,14 @@ ensure_columns(
     "quotation_items", {"description": "TEXT DEFAULT ''", "taxable": "BOOLEAN DEFAULT 1"}
 )
 ensure_columns("quotations", {"terms": "TEXT DEFAULT ''"})
+_INCLUSION_COLUMNS = {
+    "inclusions_title": "VARCHAR(200) DEFAULT ''",
+    "inclusions": "TEXT DEFAULT ''",
+    "prepared_by": "VARCHAR(200) DEFAULT ''",
+    "prepared_by_title": "VARCHAR(200) DEFAULT ''",
+}
+ensure_columns("quotations", _INCLUSION_COLUMNS)
+ensure_columns("invoices", _INCLUSION_COLUMNS)
 ensure_columns(
     "products",
     {

@@ -97,6 +97,10 @@ type FormState = {
   payment_method: string;
   notes: string;
   terms: string;
+  inclusions_title: string;
+  inclusions: string;
+  prepared_by: string;
+  prepared_by_title: string;
   items: ItemForm[];
 };
 
@@ -122,6 +126,10 @@ function emptyForm(): FormState {
     payment_method: "",
     notes: "",
     terms: "",
+    inclusions_title: "",
+    inclusions: "",
+    prepared_by: "",
+    prepared_by_title: "",
     items: [{ ...emptyItem }],
   };
 }
@@ -230,6 +238,10 @@ export function AdminInvoices() {
       payment_method: inv.payment_method,
       notes: inv.notes,
       terms: inv.terms,
+      inclusions_title: inv.inclusions_title,
+      inclusions: inv.inclusions,
+      prepared_by: inv.prepared_by,
+      prepared_by_title: inv.prepared_by_title,
       items: inv.items.map((i) => ({
         name: i.name,
         description: i.description,
@@ -300,6 +312,10 @@ export function AdminInvoices() {
         payment_method: form.payment_method,
         notes: form.notes,
         terms: form.terms,
+        inclusions_title: form.inclusions_title,
+        inclusions: form.inclusions,
+        prepared_by: form.prepared_by,
+        prepared_by_title: form.prepared_by_title,
         items,
       };
       const saved = editing ? await updateInvoice(editing.id, payload) : await createInvoice(payload);
@@ -351,6 +367,10 @@ export function AdminInvoices() {
       roundingAdjustment: inv.rounding_adjustment,
       notes: inv.notes || undefined,
       terms: inv.terms || undefined,
+      inclusionsTitle: inv.inclusions_title || undefined,
+      inclusions: inv.inclusions || undefined,
+      preparedBy: inv.prepared_by || undefined,
+      preparedByTitle: inv.prepared_by_title || undefined,
     });
     setPreview({ doc, filename: `${inv.invoice_number.replace(/\//g, "-")}.pdf` });
   }
@@ -564,6 +584,22 @@ export function AdminInvoices() {
                 Choosing Paid fills in the full amount. Entering an amount marks the invoice Part paid or Paid
                 automatically.
               </p>
+
+              <SectionTitle>What is included (optional, printed under the totals)</SectionTitle>
+              <Field label="Heading">
+                <input value={form.inclusions_title} onChange={(e) => set("inclusions_title", e.target.value)} placeholder="e.g. A complete kit for hands-on growing" className={inputClass} />
+              </Field>
+              <Field label="Points (one per line)">
+                <textarea rows={4} value={form.inclusions} onChange={(e) => set("inclusions", e.target.value)} placeholder={"Tray\nCocopeat\n3 seed varieties\nScissors and spray bottle"} className={inputClass} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Prepared by">
+                  <input value={form.prepared_by} onChange={(e) => set("prepared_by", e.target.value)} placeholder="Name" className={inputClass} />
+                </Field>
+                <Field label="Designation">
+                  <input value={form.prepared_by_title} onChange={(e) => set("prepared_by_title", e.target.value)} placeholder="e.g. Founder, Arka Greens" className={inputClass} />
+                </Field>
+              </div>
 
               <Field label="Notes (optional)">
                 <textarea rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} className={inputClass} />

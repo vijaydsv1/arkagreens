@@ -132,6 +132,12 @@ class Quotation(Base):
     # business-wide default" (BusinessProfile.terms, set in Admin >
     # Settings) -- same fallback convention as the product growing guides.
     terms: Mapped[str] = mapped_column(Text, default="")
+    # "What's included" section printed under the totals, e.g. the contents of
+    # a grow kit -- one line per bullet -- and who prepared the document.
+    inclusions_title: Mapped[str] = mapped_column(String(200), default="")
+    inclusions: Mapped[str] = mapped_column(Text, default="")
+    prepared_by: Mapped[str] = mapped_column(String(200), default="")
+    prepared_by_title: Mapped[str] = mapped_column(String(200), default="")
     # "draft" | "sent" | "accepted" | "rejected"
     status: Mapped[str] = mapped_column(String(20), default="draft")
     subtotal: Mapped[float] = mapped_column(Float, default=0)
@@ -192,6 +198,12 @@ class Invoice(Base):
     rounding_adjustment: Mapped[float] = mapped_column(Float, default=0)
     notes: Mapped[str] = mapped_column(Text, default="")
     terms: Mapped[str] = mapped_column(Text, default="")
+    # "What's included" section printed under the totals, e.g. the contents of
+    # a grow kit -- one line per bullet -- and who prepared the document.
+    inclusions_title: Mapped[str] = mapped_column(String(200), default="")
+    inclusions: Mapped[str] = mapped_column(Text, default="")
+    prepared_by: Mapped[str] = mapped_column(String(200), default="")
+    prepared_by_title: Mapped[str] = mapped_column(String(200), default="")
     # "draft" | "sent" | "partially_paid" | "paid" | "cancelled"
     status: Mapped[str] = mapped_column(String(20), default="draft")
     amount_paid: Mapped[float] = mapped_column(Float, default=0)

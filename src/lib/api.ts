@@ -413,6 +413,10 @@ export interface Quotation {
   rounding_adjustment: number;
   notes: string;
   terms: string;
+  inclusions_title: string;
+  inclusions: string;
+  prepared_by: string;
+  prepared_by_title: string;
   status: QuotationStatus;
   subtotal: number;
   tax_amount: number;
@@ -438,6 +442,10 @@ export interface QuotationPayload {
   rounding_adjustment?: number;
   notes?: string;
   terms?: string;
+  inclusions_title?: string;
+  inclusions?: string;
+  prepared_by?: string;
+  prepared_by_title?: string;
   items: QuotationItem[];
 }
 
@@ -566,6 +574,10 @@ export interface Invoice {
   rounding_adjustment: number;
   notes: string;
   terms: string;
+  inclusions_title: string;
+  inclusions: string;
+  prepared_by: string;
+  prepared_by_title: string;
   status: InvoiceStatus;
   amount_paid: number;
   payment_method: string;
@@ -596,6 +608,10 @@ export interface InvoicePayload {
   rounding_adjustment?: number;
   notes?: string;
   terms?: string;
+  inclusions_title?: string;
+  inclusions?: string;
+  prepared_by?: string;
+  prepared_by_title?: string;
   status?: InvoiceStatus;
   amount_paid?: number;
   payment_method?: string;
