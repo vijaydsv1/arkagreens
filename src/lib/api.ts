@@ -538,3 +538,86 @@ export async function uploadSiteImage(key: string, file: File) {
 export function resetSiteImage(key: string) {
   return send<void>("DELETE", `/api/admin/site-images/${key}`);
 }
+
+// ---------------------------------------------------------------------------
+// Invoices (admin-created sales invoices: workshops, bulk orders, services...)
+// ---------------------------------------------------------------------------
+
+export type InvoiceStatus = "draft" | "sent" | "partially_paid" | "paid" | "cancelled";
+export type InvoiceCategory = "workshop" | "products" | "service" | "other";
+
+export interface Invoice {
+  id: number;
+  invoice_number: string;
+  category: InvoiceCategory;
+  customer_name: string;
+  company_name: string;
+  phone: string;
+  email: string;
+  address: string;
+  customer_gstin: string;
+  activity_name: string;
+  activity_participants: string;
+  activity_date: string | null;
+  activity_timing: string;
+  invoice_date: string;
+  due_date: string;
+  tax_rate: number;
+  rounding_adjustment: number;
+  notes: string;
+  terms: string;
+  status: InvoiceStatus;
+  amount_paid: number;
+  payment_method: string;
+  quotation_id: number | null;
+  subtotal: number;
+  tax_amount: number;
+  total: number;
+  created_at: string;
+  updated_at: string;
+  items: QuotationItem[];
+}
+
+export interface InvoicePayload {
+  category: InvoiceCategory;
+  customer_name: string;
+  company_name?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  customer_gstin?: string;
+  activity_name?: string;
+  activity_participants?: string;
+  activity_date?: string | null;
+  activity_timing?: string;
+  invoice_date?: string;
+  due_date: string;
+  tax_rate: number;
+  rounding_adjustment?: number;
+  notes?: string;
+  terms?: string;
+  status?: InvoiceStatus;
+  amount_paid?: number;
+  payment_method?: string;
+  items: QuotationItem[];
+}
+
+export function fetchAdminInvoices() {
+  return get<Invoice[]>("/api/admin/invoices");
+}
+
+export function createInvoice(payload: InvoicePayload) {
+  return post<Invoice>("/api/admin/invoices", payload);
+}
+
+export function updateInvoice(id: number, payload: Partial<InvoicePayload>) {
+  return send<Invoice>("PUT", `/api/admin/invoices/${id}`, payload);
+}
+
+export function deleteInvoice(id: number) {
+  return send<void>("DELETE", `/api/admin/invoices/${id}`);
+}
+
+export function invoiceFromQuotation(quotationId: number) {
+  return post<Invoice>(`/api/admin/invoices/from-quotation/${quotationId}`, {});
+}

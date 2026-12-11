@@ -254,6 +254,88 @@ class QuotationRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class InvoiceCreate(BaseModel):
+    category: str = Field(default="other", pattern="^(workshop|products|service|other)$")
+    customer_name: str = Field(min_length=1, max_length=200)
+    company_name: str = Field(default="", max_length=200)
+    phone: str = Field(default="", max_length=30)
+    email: str = Field(default="", max_length=320)
+    address: str = Field(default="", max_length=2000)
+    customer_gstin: str = Field(default="", max_length=20)
+    activity_name: str = Field(default="", max_length=200)
+    activity_participants: str = Field(default="", max_length=100)
+    activity_date: datetime | None = None
+    activity_timing: str = Field(default="", max_length=100)
+    invoice_date: datetime | None = None
+    due_date: datetime
+    tax_rate: float = Field(default=0, ge=0, le=100)
+    rounding_adjustment: float = Field(default=0, ge=-1000, le=1000)
+    notes: str = Field(default="", max_length=2000)
+    terms: str = Field(default="", max_length=4000)
+    status: str = Field(default="draft", pattern="^(draft|sent|partially_paid|paid|cancelled)$")
+    amount_paid: float = Field(default=0, ge=0)
+    payment_method: str = Field(default="", max_length=40)
+    items: list[QuotationItemCreate] = Field(min_length=1)
+
+
+class InvoiceUpdate(BaseModel):
+    category: str | None = Field(default=None, pattern="^(workshop|products|service|other)$")
+    customer_name: str | None = Field(default=None, min_length=1, max_length=200)
+    company_name: str | None = Field(default=None, max_length=200)
+    phone: str | None = Field(default=None, max_length=30)
+    email: str | None = Field(default=None, max_length=320)
+    address: str | None = Field(default=None, max_length=2000)
+    customer_gstin: str | None = Field(default=None, max_length=20)
+    activity_name: str | None = Field(default=None, max_length=200)
+    activity_participants: str | None = Field(default=None, max_length=100)
+    activity_date: datetime | None = None
+    activity_timing: str | None = Field(default=None, max_length=100)
+    invoice_date: datetime | None = None
+    due_date: datetime | None = None
+    tax_rate: float | None = Field(default=None, ge=0, le=100)
+    rounding_adjustment: float | None = Field(default=None, ge=-1000, le=1000)
+    notes: str | None = Field(default=None, max_length=2000)
+    terms: str | None = Field(default=None, max_length=4000)
+    status: str | None = Field(default=None, pattern="^(draft|sent|partially_paid|paid|cancelled)$")
+    amount_paid: float | None = Field(default=None, ge=0)
+    payment_method: str | None = Field(default=None, max_length=40)
+    items: list[QuotationItemCreate] | None = None
+
+
+class InvoiceRead(BaseModel):
+    id: int
+    invoice_number: str
+    category: str
+    customer_name: str
+    company_name: str
+    phone: str
+    email: str
+    address: str
+    customer_gstin: str
+    activity_name: str
+    activity_participants: str
+    activity_date: datetime | None
+    activity_timing: str
+    invoice_date: datetime
+    due_date: datetime
+    tax_rate: float
+    rounding_adjustment: float
+    notes: str
+    terms: str
+    status: str
+    amount_paid: float
+    payment_method: str
+    quotation_id: int | None
+    subtotal: float
+    tax_amount: float
+    total: float
+    created_at: datetime
+    updated_at: datetime
+    items: list[QuotationItemRead]
+
+    model_config = {"from_attributes": True}
+
+
 class ContactCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     email: EmailStr

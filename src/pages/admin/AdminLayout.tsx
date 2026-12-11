@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
+  FileCheck,
   LayoutDashboard,
   Leaf,
   Receipt,
@@ -26,6 +27,7 @@ const links = [
   { to: "/admin/inbox", label: "Inbox", icon: Inbox },
   { to: "/admin/photos", label: "Site Photos", icon: ImageIcon },
   { to: "/admin/quotations", label: "Quotations", icon: FileText },
+  { to: "/admin/invoices", label: "Invoices", icon: FileCheck },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

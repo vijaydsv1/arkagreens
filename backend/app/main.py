@@ -19,6 +19,7 @@ from app.routers import (  # noqa: E402
     payments,
     products,
     quotations,
+    invoices,
     site,
     workshops,
 )
@@ -99,6 +100,7 @@ app.include_router(admin.router)
 app.include_router(site.router)
 app.include_router(business.router)
 app.include_router(quotations.router)
+app.include_router(invoices.router)
 
 
 @app.get("/api/health")

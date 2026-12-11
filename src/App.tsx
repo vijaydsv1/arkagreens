@@ -32,6 +32,7 @@ import { AdminProducts } from "@/pages/admin/AdminProducts";
 import { AdminWorkshops } from "@/pages/admin/AdminWorkshops";
 import { AdminOrders } from "@/pages/admin/AdminOrders";
 import { AdminQuotations } from "@/pages/admin/AdminQuotations";
+import { AdminInvoices } from "@/pages/admin/AdminInvoices";
 import { Privacy, Terms } from "@/pages/Legal";
 import { FindYourGreens } from "@/pages/FindYourGreens";
 import { AdminInbox } from "@/pages/admin/AdminInbox";
@@ -101,6 +102,7 @@ export default function App() {
               <Route path="workshops" element={<AdminWorkshops />} />
               <Route path="orders" element={<AdminOrders />} />
               <Route path="quotations" element={<AdminQuotations />} />
+              <Route path="invoices" element={<AdminInvoices />} />
               <Route path="inventory" element={<AdminInventory />} />
               <Route path="customers" element={<AdminCustomers />} />
               <Route path="inbox" element={<AdminInbox />} />

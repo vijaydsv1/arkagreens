@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { Plus, Trash2, Pencil, FileDown, Receipt, X } from "lucide-react";
 import {
   fetchAdminQuotations,
@@ -6,6 +7,7 @@ import {
   updateQuotation,
   deleteQuotation,
   fetchBusinessProfile,
+  invoiceFromQuotation,
   ApiError,
   type Quotation,
   type QuotationStatus,
@@ -93,6 +95,7 @@ function emptyForm(): FormState {
 }
 
 export function AdminQuotations() {
+  const navigate = useNavigate();
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [loading, setLoading] = useState(true);
   const [business, setBusiness] = useState<BusinessProfile | null>(null);
@@ -295,27 +298,19 @@ export function AdminQuotations() {
     setPreview({ doc, filename: `Quotation-${quotation.id}.pdf` });
   }
 
-  async function handlePreviewInvoice(quotation: Quotation) {
-    if (!business) return;
-    // Invoices are generated ad hoc from an accepted quotation, not a
-    // separately tracked record, so there's no real "Nth invoice today" to
-    // count -- the quotation's own id keeps the number unique and stable
-    // across re-downloads instead of faking a daily sequence.
-    const date = new Date();
-    const doc = await buildInvoicePdf(business, {
-      documentType: "INVOICE",
-      documentNumber: formatDocNumber("INV", date, quotation.id),
-      date,
-      statusLabel: quotation.status === "accepted" ? "Accepted" : undefined,
-      billTo: billToFor(quotation),
-      activity: activityFor(quotation),
-      items: itemsFor(quotation),
-      taxRate: quotation.tax_rate,
-      roundingAdjustment: quotation.rounding_adjustment,
-      notes: quotation.notes || undefined,
-      terms: quotation.terms || undefined,
-    });
-    setPreview({ doc, filename: `Invoice-${quotation.id}.pdf` });
+  async function handleCreateInvoice(quotation: Quotation) {
+    if (
+      !confirm(
+        `Create an invoice for "${quotation.customer_name}" from this quotation? The quotation will be marked Accepted.`,
+      )
+    )
+      return;
+    try {
+      await invoiceFromQuotation(quotation.id);
+      navigate("/admin/invoices");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not create the invoice");
+    }
   }
 
   return (
@@ -677,11 +672,10 @@ export function AdminQuotations() {
                         <FileDown className="h-4 w-4" />
                       </button>
                       <button
-                        onClick={() => handlePreviewInvoice(quotation)}
-                        disabled={!business}
-                        title="Preview Invoice PDF"
-                        aria-label={`Preview invoice PDF for ${quotation.id}`}
-                        className="rounded-lg p-1.5 text-forest-900 hover:bg-forest-900/8 disabled:opacity-40"
+                        onClick={() => handleCreateInvoice(quotation)}
+                        title="Create invoice from this quotation"
+                        aria-label={`Create invoice from quotation ${quotation.id}`}
+                        className="rounded-lg p-1.5 text-forest-900 hover:bg-forest-900/8"
                       >
                         <Receipt className="h-4 w-4" />
                       </button>

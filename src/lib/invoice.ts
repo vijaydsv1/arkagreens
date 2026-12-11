@@ -235,6 +235,11 @@ export interface InvoiceDocumentOptions {
   documentNumber: string;
   date: Date;
   validUntil?: Date;
+  /** Invoices: payment due date, printed in the details panel. */
+  dueDate?: Date;
+  /** Invoices: amount already received -- the total bar then shows the balance due. */
+  amountPaid?: number;
+  paymentMethod?: string;
   statusLabel?: string;
   billTo: InvoiceBillTo;
   activity?: InvoiceActivity;
@@ -368,6 +373,9 @@ export async function buildInvoicePdf(
   if (opts.validUntil) {
     rightLines.push({ text: `Valid until: ${formatLongDate(opts.validUntil)}`, size: 9 });
   }
+  if (opts.dueDate) {
+    rightLines.push({ text: `Due date: ${formatLongDate(opts.dueDate)}`, size: 9, bold: true });
+  }
 
   const labelH = 8;
   const panelH = Math.max(measure(doc, leftLines, innerW), measure(doc, rightLines, innerW)) + labelH + pad + 1;
@@ -383,7 +391,7 @@ export async function buildInvoicePdf(
     label(doc, title, x + pad + 1, y + 6);
     draw(doc, x + pad + 1, y + labelH + 3, innerW, lines);
   });
-  y += panelH + 9;
+  y += panelH + 7;
 
   // --- Items table ----------------------------------------------------------------
   const cw = [90, 30, 30, 32];
@@ -456,10 +464,20 @@ export async function buildInvoicePdf(
   const rounding = opts.roundingAdjustment ?? 0;
   const total = subtotal + tax + rounding;
 
+  const paid = isInvoice ? Math.min(Math.max(opts.amountPaid ?? 0, 0), total) : 0;
+  const balance = total - paid;
   const sumRows: [string, string][] = [["Subtotal", formatAmount(subtotal)]];
   if (opts.taxRate > 0) sumRows.push([opts.taxLabel ?? `GST @ ${opts.taxRate}%`, formatAmount(tax)]);
   if (rounding !== 0) {
     sumRows.push(["Rounding adjustment", `${rounding < 0 ? "(-) " : ""}${formatAmount(Math.abs(rounding))}`]);
+  }
+
+  if (paid > 0) {
+    sumRows.push(["Invoice total", formatAmount(total)]);
+    sumRows.push([
+      opts.paymentMethod ? `Amount paid (${opts.paymentMethod})` : "Amount paid",
+      `(-) ${formatAmount(paid)}`,
+    ]);
   }
 
   ensure(sumRows.length * 6.5 + 40);
@@ -483,9 +501,14 @@ export async function buildInvoicePdf(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(252, 250, 248);
-  doc.text(isInvoice ? "TOTAL AMOUNT DUE" : "TOTAL PAYABLE", MARGIN + 7, y + 9.8, { charSpace: 0.4 });
+  doc.text(
+    isInvoice ? (paid > 0 ? "BALANCE DUE" : "TOTAL AMOUNT DUE") : "TOTAL PAYABLE",
+    MARGIN + 7,
+    y + 9.8,
+    { charSpace: 0.4 },
+  );
   doc.setFontSize(17);
-  doc.text(formatAmount(total), MARGIN + CONTENT_WIDTH - 6, y + 10.5, { align: "right" });
+  doc.text(formatAmount(isInvoice ? balance : total), MARGIN + CONTENT_WIDTH - 6, y + 10.5, { align: "right" });
   doc.setTextColor(...INK);
   y += 16 + 6;
 
@@ -499,7 +522,7 @@ export async function buildInvoicePdf(
   const words = doc.splitTextToSize(`Rupees ${numberToIndianWords(total)} Only.`, CONTENT_WIDTH - inWordsW);
   doc.text(words, MARGIN + inWordsW, y);
   doc.setTextColor(...INK);
-  y += words.length * 4.2 + 8;
+  y += words.length * 4.2 + 6;
 
   // --- Notes / Payment / Terms (two per row) --------------------------------------
   const blocks: { title: string; text: string }[] = [];
@@ -519,55 +542,56 @@ export async function buildInvoicePdf(
   const terms = opts.terms || business.terms;
   if (terms) blocks.push({ title: "Terms & conditions", text: terms });
 
+  const signature = await loadImage(
+    business.signature_url ? `${API_URL}${business.signature_url}` : defaultSignature,
+  ).catch(() => null);
+  const sigRight = PAGE_WIDTH - MARGIN;
+  const SIG_HEIGHT = 33;
+
+  function drawSignature(top: number) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...INK);
+    doc.text(`For ${company}`, sigRight, top + 3, { align: "right" });
+    if (signature) {
+      const w = 34;
+      doc.addImage(signature.dataUrl, "PNG", sigRight - w, top + 5, w, w / signature.aspectRatio);
+    }
+    doc.setDrawColor(...INK);
+    doc.setLineWidth(0.3);
+    doc.line(sigRight - 55, top + 27, sigRight, top + 27);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...MUTED);
+    doc.text("Authorized Signatory", sigRight, top + 32, { align: "right" });
+    doc.setTextColor(...INK);
+  }
+
   const colW = (CONTENT_WIDTH - 8) / 2;
+  let signed = false;
   for (let i = 0; i < blocks.length; i += 2) {
     const row = blocks.slice(i, i + 2);
     const heights = row.map((bl) => measure(doc, [{ text: bl.text, size: 8.5 }], colW));
-    ensure(Math.max(...heights) + 14);
+    // A last row with one block leaves the right column free for the signature.
+    const withSignature = i + 2 >= blocks.length && row.length === 1;
+    const rowHeight = Math.max(Math.max(...heights) + 9, withSignature ? SIG_HEIGHT + 2 : 0);
+    ensure(rowHeight);
     row.forEach((bl, j) => {
       const x = MARGIN + j * (colW + 8);
       label(doc, bl.title, x, y, MUTED);
       draw(doc, x, y + 5, colW, [{ text: bl.text, size: 8.5, color: MUTED }]);
     });
-    y += Math.max(...heights) + 12;
+    if (withSignature) {
+      drawSignature(y - 2);
+      signed = true;
+    }
+    y += rowHeight;
   }
 
-  // --- Contact + signature -----------------------------------------------------------
-  const needsNewPage = Math.max(y + 4, PAGE_HEIGHT - 70) + 36 > PAGE_HEIGHT - 16;
-  if (needsNewPage) newPage();
-  const sigY = needsNewPage ? y + 8 : Math.max(y + 4, PAGE_HEIGHT - 70);
-  doc.setDrawColor(...RULE);
-  doc.line(MARGIN, sigY - 4, MARGIN + CONTENT_WIDTH, sigY - 4);
-
-  label(doc, "Questions?", MARGIN, sigY + 3, MUTED);
-  draw(doc, MARGIN, sigY + 9, 80, [
-    { text: company, bold: true, size: 9.5 },
-    ...(business.phone ? [{ text: business.phone, size: 9, color: MUTED }] : []),
-    ...(business.email ? [{ text: business.email, size: 9, color: MUTED }] : []),
-    { text: "arkagreens.com", size: 9, color: MUTED },
-  ]);
-
-  const sigRight = PAGE_WIDTH - MARGIN;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9.5);
-  doc.text(`For ${company}`, sigRight, sigY + 3, { align: "right" });
-  try {
-    const signature = await loadImage(
-      business.signature_url ? `${API_URL}${business.signature_url}` : defaultSignature,
-    );
-    const w = 34;
-    doc.addImage(signature.dataUrl, "PNG", sigRight - w, sigY + 5, w, w / signature.aspectRatio);
-  } catch {
-    // plain signature line below
+  if (!signed) {
+    if (y + 4 + SIG_HEIGHT > PAGE_HEIGHT - 16) newPage();
+    drawSignature(Math.max(y + 2, PAGE_HEIGHT - 62));
   }
-  doc.setDrawColor(...INK);
-  doc.setLineWidth(0.3);
-  doc.line(sigRight - 55, sigY + 27, sigRight, sigY + 27);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.setTextColor(...MUTED);
-  doc.text("Authorized Signatory", sigRight, sigY + 32, { align: "right" });
-  doc.setTextColor(...INK);
 
   // --- Watermark + footer on every page -------------------------------------------
   const pages = doc.getNumberOfPages();
@@ -589,7 +613,11 @@ export async function buildInvoicePdf(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...MUTED);
-    doc.text(`${company}  |  Organic microgreens, sprouts and edible flowers`, MARGIN, PAGE_HEIGHT - 8);
+    doc.text(
+      [company, business.phone, business.email, "arkagreens.com"].filter(Boolean).join("   |   "),
+      MARGIN,
+      PAGE_HEIGHT - 8,
+    );
     doc.text(`Page ${p} of ${pages}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 8, { align: "right" });
   }
   doc.setTextColor(...INK);

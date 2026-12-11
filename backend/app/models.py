@@ -163,6 +163,66 @@ class QuotationItem(Base):
     quotation: Mapped[Quotation] = relationship(back_populates="items")
 
 
+class Invoice(Base):
+    """A sales invoice raised by the admin -- for workshops, bulk or
+    corporate orders, services or any custom sale (shop orders have their own
+    invoice view under Orders). Tracks payment so the business can see what
+    has been received and what is still outstanding."""
+
+    __tablename__ = "invoices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # e.g. AG/INV/2026-27/0001 -- sequential per financial year.
+    invoice_number: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    # "workshop" | "products" | "service" | "other"
+    category: Mapped[str] = mapped_column(String(20), default="other")
+    customer_name: Mapped[str] = mapped_column(String(200))
+    company_name: Mapped[str] = mapped_column(String(200), default="")
+    phone: Mapped[str] = mapped_column(String(30), default="")
+    email: Mapped[str] = mapped_column(String(320), default="")
+    address: Mapped[str] = mapped_column(Text, default="")
+    customer_gstin: Mapped[str] = mapped_column(String(20), default="")
+    activity_name: Mapped[str] = mapped_column(String(200), default="")
+    activity_participants: Mapped[str] = mapped_column(String(100), default="")
+    activity_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
+    activity_timing: Mapped[str] = mapped_column(String(100), default="")
+    invoice_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    due_date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    tax_rate: Mapped[float] = mapped_column(Float, default=0)
+    rounding_adjustment: Mapped[float] = mapped_column(Float, default=0)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    terms: Mapped[str] = mapped_column(Text, default="")
+    # "draft" | "sent" | "partially_paid" | "paid" | "cancelled"
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    amount_paid: Mapped[float] = mapped_column(Float, default=0)
+    payment_method: Mapped[str] = mapped_column(String(40), default="")
+    quotation_id: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    subtotal: Mapped[float] = mapped_column(Float, default=0)
+    tax_amount: Mapped[float] = mapped_column(Float, default=0)
+    total: Mapped[float] = mapped_column(Float, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    items: Mapped[list["InvoiceItem"]] = relationship(
+        back_populates="invoice", cascade="all, delete-orphan"
+    )
+
+
+class InvoiceItem(Base):
+    __tablename__ = "invoice_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id"))
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    unit: Mapped[str] = mapped_column(String(100), default="")
+    unit_price: Mapped[float] = mapped_column(Float)
+    quantity: Mapped[int] = mapped_column(Integer)
+    taxable: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    invoice: Mapped[Invoice] = relationship(back_populates="items")
+
+
 class ContactMessage(Base):
     __tablename__ = "contact_messages"
 
