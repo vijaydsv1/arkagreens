@@ -62,7 +62,29 @@ export function ProductDetail() {
     );
   }
 
-  const guide = categoryGuides[item.category as keyof typeof categoryGuides];
+  const baseGuide = categoryGuides[item.category as keyof typeof categoryGuides];
+  const hasGuideOverride = Boolean(
+    item.guide_description ||
+      item.guide_harvest_window ||
+      item.guide_shelf_life ||
+      item.guide_how_to_grow ||
+      item.guide_storage_seeds ||
+      item.guide_storage_harvested,
+  );
+  // Per-product fields override the shared category guide field-by-field;
+  // anything left blank on the product falls back to the category default.
+  const guide =
+    baseGuide || hasGuideOverride
+      ? {
+          description: item.guide_description ?? baseGuide?.description ?? "",
+          harvestWindow: item.guide_harvest_window ?? baseGuide?.harvestWindow ?? "",
+          shelfLife: item.guide_shelf_life ?? baseGuide?.shelfLife ?? "",
+          howToGrow: item.guide_how_to_grow ?? baseGuide?.howToGrow ?? [],
+          storageSeeds: item.guide_storage_seeds ?? baseGuide?.storageSeeds ?? "",
+          storageHarvested: item.guide_storage_harvested ?? baseGuide?.storageHarvested ?? "",
+        }
+      : null;
+  const usageSteps = item.guide_how_to_use ?? usageByCategory[item.category] ?? [];
   const meta = categoryMeta[item.category];
   const Icon = meta.icon;
   const line = lines.find((l) => l.id === item.id);
@@ -165,19 +187,21 @@ export function ProductDetail() {
                     </div>
                   </Reveal>
 
-                  <Reveal delay={0.24}>
-                    <h2 className="mt-14 font-display text-xl font-semibold text-forest-950">
-                      How to Use
-                    </h2>
-                    <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {(usageByCategory[item.category] ?? []).map((step) => (
-                        <li key={step} className="flex items-start gap-2.5 text-sm text-ink-700">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-                          {step}
-                        </li>
-                      ))}
-                    </ul>
-                  </Reveal>
+                  {usageSteps.length > 0 && (
+                    <Reveal delay={0.24}>
+                      <h2 className="mt-14 font-display text-xl font-semibold text-forest-950">
+                        How to Use
+                      </h2>
+                      <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {usageSteps.map((step) => (
+                          <li key={step} className="flex items-start gap-2.5 text-sm text-ink-700">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                            {step}
+                          </li>
+                        ))}
+                      </ul>
+                    </Reveal>
+                  )}
                 </>
               )}
 

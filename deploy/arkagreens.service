@@ -1,0 +1,13 @@
+[Unit]
+Description=Arka Greens API
+After=network.target
+
+[Service]
+User=arka
+WorkingDirectory=/opt/arkagreens/backend
+EnvironmentFile=/opt/arkagreens/backend/.env
+ExecStart=/opt/arkagreens/backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8001
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

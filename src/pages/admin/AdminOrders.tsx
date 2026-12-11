@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { fetchAdminOrders, updateOrderStatus, type OrderDetail, type FulfillmentStatus } from "@/lib/api";
+import { FileText } from "lucide-react";
+import {
+  fetchAdminOrders,
+  updateOrderStatus,
+  fetchBusinessProfile,
+  type OrderDetail,
+  type FulfillmentStatus,
+  type BusinessProfile,
+} from "@/lib/api";
+import { buildInvoicePdf, formatDocNumber, computeDailySequence } from "@/lib/invoice";
+import { PdfPreviewModal, type PdfPreview } from "@/components/admin/PdfPreviewModal";
 
 function formatINR(value: number) {
   return `₹${value.toLocaleString("en-IN")}`;
@@ -7,15 +17,23 @@ function formatINR(value: number) {
 
 const statusOptions: FulfillmentStatus[] = ["new", "contacted", "fulfilled", "cancelled"];
 
+function paymentStatusLabel(order: OrderDetail) {
+  if (order.payment_method !== "razorpay") return "Pay on Delivery (Inquiry)";
+  return order.payment_status === "paid" ? "Paid" : order.payment_status;
+}
+
 export function AdminOrders() {
   const [orders, setOrders] = useState<OrderDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [business, setBusiness] = useState<BusinessProfile | null>(null);
+  const [preview, setPreview] = useState<PdfPreview | null>(null);
 
   useEffect(() => {
     fetchAdminOrders()
       .then(setOrders)
       .finally(() => setLoading(false));
+    fetchBusinessProfile().then(setBusiness);
   }, []);
 
   async function handleStatusChange(id: number, status: FulfillmentStatus) {
@@ -26,6 +44,33 @@ export function AdminOrders() {
     } finally {
       setUpdatingId(null);
     }
+  }
+
+  async function handleInvoice(order: OrderDetail) {
+    if (!business) return;
+    const date = new Date(order.created_at);
+    const sequence = computeDailySequence(orders, order.id);
+    const doc = await buildInvoicePdf(business, {
+      documentType: "INVOICE",
+      documentNumber: formatDocNumber("INV", date, sequence),
+      date,
+      statusLabel: paymentStatusLabel(order),
+      billTo: {
+        name: order.customer_name,
+        address: order.address,
+        phone: order.phone,
+        email: order.email,
+      },
+      items: order.items.map((item) => ({
+        name: item.name,
+        unit: item.unit,
+        quantity: item.quantity,
+        unitPrice: item.unit_price,
+      })),
+      taxRate: 0,
+      notes: order.notes || undefined,
+    });
+    setPreview({ doc, filename: `Invoice-${order.id}.pdf` });
   }
 
   return (
@@ -53,8 +98,17 @@ export function AdminOrders() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-forest-900/8 px-3 py-1 text-xs font-medium text-forest-900">
-                  {order.payment_method === "razorpay" ? order.payment_status : "Pay later"}
+                  {paymentStatusLabel(order)}
                 </span>
+                <button
+                  onClick={() => handleInvoice(order)}
+                  disabled={!business}
+                  title="Preview Invoice PDF"
+                  className="flex items-center gap-1.5 rounded-lg border border-forest-900/15 px-3 py-1.5 text-xs font-medium text-forest-900 transition-colors hover:bg-forest-900/6 disabled:opacity-50"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  Invoice
+                </button>
                 <select
                   value={order.fulfillment_status}
                   disabled={updatingId === order.id}
@@ -93,6 +147,8 @@ export function AdminOrders() {
           </div>
         ))}
       </div>
+
+      <PdfPreviewModal preview={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }

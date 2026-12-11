@@ -24,7 +24,15 @@ export function SectionHeading({
       )}
     >
       {eyebrow && (
-        <p className={cn("eyebrow mb-4", tone === "light" && "text-gold-300")}>{eyebrow}</p>
+        <span
+          className={cn(
+            "mb-4 inline-flex items-center gap-2 rounded-full border px-4 py-1.5",
+            tone === "dark" ? "border-forest-900/10 bg-forest-900/[0.04]" : "border-cream/15 bg-cream/5",
+          )}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-gold-500" />
+          <span className={cn("eyebrow", tone === "light" && "text-gold-300")}>{eyebrow}</span>
+        </span>
       )}
       <h2
         className={cn(

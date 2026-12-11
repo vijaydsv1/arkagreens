@@ -72,7 +72,14 @@ export function Contact() {
     <>
       <PageHero
         eyebrow="We'd Love to Hear From You"
-        title="Get in Touch"
+        title={
+          <>
+            Get in{" "}
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+              Touch
+            </span>
+          </>
+        }
         description="Reach out for product questions, wholesale opportunities, or just to say hello."
       />
 
@@ -183,7 +190,7 @@ export function Contact() {
                 {inquiryTypes.map((t) => (
                   <div
                     key={t.label}
-                    className="flex items-center gap-4 rounded-xl border border-forest-900/8 bg-white/60 p-5"
+                    className="flex items-center gap-4 rounded-xl border border-forest-900/8 bg-white/60 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-gold-500/30 hover:bg-white"
                   >
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-forest-900/8 text-forest-900">
                       <t.icon className="h-5 w-5" />
@@ -194,7 +201,7 @@ export function Contact() {
               </div>
               <p className="mt-8 text-sm leading-relaxed text-ink-500">
                 We value your feedback and suggestions. Help us improve by sharing your thoughts
-                and experiences with ARKA GREENS.
+                and experiences with Arka Greens.
               </p>
             </Reveal>
           </div>

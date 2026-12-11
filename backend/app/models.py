@@ -40,8 +40,127 @@ class Product(Base):
     # JSON-encoded list of bullet strings -- used by grow kits, unused (null)
     # for produce items whose detail page pulls from the static category guide.
     details: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+
+    # Per-product growing-guide overrides -- all nullable. When null, the
+    # product detail page falls back to the shared category guide in
+    # src/data/products.ts (categoryGuides), same as before these existed.
+    # Set any of these to give one specific variety its own copy instead of
+    # the category default.
+    guide_description: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    guide_harvest_window: Mapped[str | None] = mapped_column(String(200), nullable=True, default=None)
+    guide_shelf_life: Mapped[str | None] = mapped_column(String(200), nullable=True, default=None)
+    # JSON-encoded list of {title, description} steps.
+    guide_how_to_grow: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    guide_storage_seeds: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    guide_storage_harvested: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    # JSON-encoded list of bullet strings.
+    guide_how_to_use: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class Workshop(Base):
+    __tablename__ = "workshops"
+
+    id: Mapped[str] = mapped_column(String(150), primary_key=True)
+    level: Mapped[str] = mapped_column(String(50))
+    name: Mapped[str] = mapped_column(String(200))
+    duration: Mapped[str] = mapped_column(String(100))
+    schedule: Mapped[str] = mapped_column(String(100))
+    tagline: Mapped[str] = mapped_column(String(300), default="")
+    # None = "To Be Announced" on the public page, same convention as
+    # workshops not having a confirmed rate yet.
+    price: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    is_featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    # JSON-encoded list of topic bullet strings.
+    topics: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class BusinessProfile(Base):
+    """Singleton row (id=1) holding the company details printed on every
+    generated invoice/quotation -- edited from Admin > Settings instead of
+    being hardcoded into the PDF generator."""
+
+    __tablename__ = "business_profile"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    company_name: Mapped[str] = mapped_column(String(200), default="Arka Greens")
+    address: Mapped[str] = mapped_column(Text, default="")
+    gstin: Mapped[str] = mapped_column(String(20), default="")
+    phone: Mapped[str] = mapped_column(String(30), default="")
+    email: Mapped[str] = mapped_column(String(320), default="")
+    bank_name: Mapped[str] = mapped_column(String(200), default="")
+    bank_account_number: Mapped[str] = mapped_column(String(50), default="")
+    bank_ifsc: Mapped[str] = mapped_column(String(20), default="")
+    # Default Terms & Conditions text printed on every invoice/quotation.
+    terms: Mapped[str] = mapped_column(Text, default="")
+    # Signature image used on every generated invoice/quotation above
+    # "Authorized Signatory" -- uploaded once from Admin > Settings instead
+    # of per-document. Null until an admin uploads one.
+    signature_url: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class Quotation(Base):
+    __tablename__ = "quotations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    customer_name: Mapped[str] = mapped_column(String(200))
+    company_name: Mapped[str] = mapped_column(String(200), default="")
+    phone: Mapped[str] = mapped_column(String(30), default="")
+    email: Mapped[str] = mapped_column(String(320), default="")
+    address: Mapped[str] = mapped_column(Text, default="")
+    customer_gstin: Mapped[str] = mapped_column(String(20), default="")
+    # Optional event/activity details -- for corporate workshop & bulk
+    # bookings (the common B2B case), printed as a second info column next
+    # to the customer details on the generated PDF.
+    activity_name: Mapped[str] = mapped_column(String(200), default="")
+    activity_participants: Mapped[str] = mapped_column(String(100), default="")
+    activity_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
+    activity_timing: Mapped[str] = mapped_column(String(100), default="")
+    valid_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    tax_rate: Mapped[float] = mapped_column(Float, default=0)
+    # Manual +/- adjustment to make the total match an agreed round figure.
+    rounding_adjustment: Mapped[float] = mapped_column(Float, default=0)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    # Per-document Terms & Conditions override. Empty means "use the
+    # business-wide default" (BusinessProfile.terms, set in Admin >
+    # Settings) -- same fallback convention as the product growing guides.
+    terms: Mapped[str] = mapped_column(Text, default="")
+    # "draft" | "sent" | "accepted" | "rejected"
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    subtotal: Mapped[float] = mapped_column(Float, default=0)
+    tax_amount: Mapped[float] = mapped_column(Float, default=0)
+    total: Mapped[float] = mapped_column(Float, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    items: Mapped[list["QuotationItem"]] = relationship(
+        back_populates="quotation", cascade="all, delete-orphan"
+    )
+
+
+class QuotationItem(Base):
+    __tablename__ = "quotation_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    quotation_id: Mapped[int] = mapped_column(ForeignKey("quotations.id"))
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    unit: Mapped[str] = mapped_column(String(100), default="")
+    unit_price: Mapped[float] = mapped_column(Float)
+    quantity: Mapped[int] = mapped_column(Integer)
+    # GST is often charged on goods (e.g. kits) but not services (e.g. a
+    # session fee) within the same quotation -- per-item instead of a
+    # single order-wide taxable/exempt flag.
+    taxable: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    quotation: Mapped[Quotation] = relationship(back_populates="items")
 
 
 class ContactMessage(Base):
@@ -52,7 +171,20 @@ class ContactMessage(Base):
     email: Mapped[str] = mapped_column(String(320))
     subject: Mapped[str] = mapped_column(String(300), default="")
     message: Mapped[str] = mapped_column(Text)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class SiteImage(Base):
+    """A photo the admin has uploaded for a named slot on the public site
+    (hero, category cards, ...). Slots without a row fall back to the
+    images bundled with the frontend."""
+
+    __tablename__ = "site_images"
+
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
 
 class NewsletterSubscriber(Base):

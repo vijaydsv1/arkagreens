@@ -1,14 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, ShoppingBag, User } from "lucide-react";
+import { Menu, X, ShoppingBag, User, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Logo } from "@/components/brand/Logo";
 
-const links = [
-  { href: "/about", label: "About" },
+type NavLinkItem = { href: string; label: string };
+type NavEntry = NavLinkItem & { children?: NavLinkItem[] };
+
+const links: NavEntry[] = [
+  {
+    href: "/about",
+    label: "About",
+    children: [
+      { href: "/about", label: "About Us" },
+      { href: "/about-microgreens", label: "About Microgreens" },
+    ],
+  },
   { href: "/products", label: "Products" },
   { href: "/benefits", label: "Benefits" },
   { href: "/how-it-works", label: "How It Works" },
@@ -33,11 +43,13 @@ export function Navbar() {
     navigate("/");
   }
 
-  // Only the home page has a light hero behind the nav -- every other route
-  // opens on the dark PageHero, so the transparent-until-scrolled treatment
-  // would make dark nav text unreadable against it.
+  // The home page's hero is dark (same bg-forest-950 treatment as every
+  // other page's PageHero) -- unlike those other routes, home still gets a
+  // transparent header until scrolled, so its logo/nav text need to render
+  // light-on-dark during that window instead of the solid header's dark-on-cream.
   const isHome = pathname === "/";
   const solid = scrolled || !isHome;
+  const lightNav = isHome && !scrolled;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -51,12 +63,28 @@ export function Navbar() {
       <header
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-          solid ? "bg-cream/85 backdrop-blur-md shadow-[0_1px_0_rgba(14,31,22,0.08)]" : "bg-transparent",
+          solid ? "bg-cream/97 backdrop-blur-md shadow-[0_1px_0_rgba(14,31,22,0.08)]" : "bg-transparent",
         )}
       >
+      <div
+        className={cn(
+          "overflow-hidden bg-forest-950 text-cream transition-all duration-300",
+          scrolled ? "max-h-0" : "max-h-10",
+        )}
+      >
+        <div className="mx-auto flex h-9 max-w-6xl items-center justify-between px-6 text-xs lg:px-10">
+          <p className="truncate text-cream/80">
+            <span className="font-semibold text-gold-400">Fresh harvest daily</span>
+            <span className="hidden sm:inline"> · Organic microgreens, sprouts and edible flowers</span>
+          </p>
+          <a href="tel:+918197469989" className="shrink-0 text-cream/80 hover:text-gold-400">
+            +91 81974 69989
+          </a>
+        </div>
+      </div>
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 lg:px-10">
         <Link to="/" onClick={() => setOpen(false)}>
-          <Logo tone="dark" size="sm" />
+          <Logo tone={lightNav ? "light" : "dark"} size="sm" />
         </Link>
 
         {/*
@@ -66,27 +94,64 @@ export function Navbar() {
           gap cleanly instead of a cramped in-between layout.
         */}
         <nav className="hidden items-center gap-7 xl:flex">
-          {links.map((link) => (
-            <NavLink
-              key={link.href}
-              to={link.href}
-              className={({ isActive }) =>
-                cn(
-                  "text-sm font-medium tracking-wide text-ink-700 transition-colors hover:text-forest-900",
-                  isActive && "text-forest-900",
-                )
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
+          {links.map((link) =>
+            link.children ? (
+              <div key={link.href} className="group relative">
+                <NavLink
+                  to={link.href}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex items-center gap-1 text-sm font-medium tracking-wide transition-colors",
+                      lightNav
+                        ? cn("text-cream/80 hover:text-cream", isActive && "text-cream")
+                        : cn("text-ink-700 hover:text-forest-900", isActive && "text-forest-900"),
+                    )
+                  }
+                >
+                  {link.label}
+                  <ChevronDown className="h-3.5 w-3.5 transition-transform group-hover:rotate-180" />
+                </NavLink>
+                <div className="invisible absolute left-0 top-full pt-3 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100">
+                  <div className="w-52 rounded-xl border border-forest-900/10 bg-cream py-2 shadow-soft">
+                    {link.children.map((child) => (
+                      <Link
+                        key={child.href}
+                        to={child.href}
+                        className="block px-4 py-2.5 text-sm text-ink-700 transition-colors hover:bg-forest-900/6 hover:text-forest-900"
+                      >
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <NavLink
+                key={link.href}
+                to={link.href}
+                className={({ isActive }) =>
+                  cn(
+                    "text-sm font-medium tracking-wide transition-colors",
+                    lightNav
+                      ? cn("text-cream/80 hover:text-cream", isActive && "text-cream")
+                      : cn("text-ink-700 hover:text-forest-900", isActive && "text-forest-900"),
+                  )
+                }
+              >
+                {link.label}
+              </NavLink>
+            ),
+          )}
         </nav>
 
         <div className="flex items-center gap-3">
           <button
             onClick={() => setCartOpen(true)}
             aria-label="Open cart"
-            className="relative flex h-10 w-10 items-center justify-center rounded-full text-forest-950 transition-colors hover:bg-forest-900/8"
+            className={cn(
+              "relative flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+              lightNav ? "text-cream hover:bg-cream/10" : "text-forest-950 hover:bg-forest-900/8",
+            )}
           >
             <ShoppingBag className="h-5 w-5" />
             {itemCount > 0 && (
@@ -102,7 +167,12 @@ export function Navbar() {
                 <button
                   onClick={() => setAccountMenuOpen((v) => !v)}
                   aria-label="Account menu"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-forest-900/8 text-xs font-semibold text-forest-900 transition-colors hover:bg-forest-900/15"
+                  className={cn(
+                    "flex h-10 w-10 items-center justify-center rounded-full text-xs font-semibold transition-colors",
+                    lightNav
+                      ? "bg-cream/10 text-cream hover:bg-cream/20"
+                      : "bg-forest-900/8 text-forest-900 hover:bg-forest-900/15",
+                  )}
                 >
                   {user.name.charAt(0).toUpperCase()}
                 </button>
@@ -127,7 +197,10 @@ export function Navbar() {
             ) : (
               <Link
                 to="/login"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-forest-950 transition-colors hover:bg-forest-900/8"
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+                  lightNav ? "text-cream hover:bg-cream/10" : "text-forest-950 hover:bg-forest-900/8",
+                )}
                 aria-label="Log in"
               >
                 <User className="h-5 w-5" />
@@ -137,13 +210,18 @@ export function Navbar() {
 
           <Link
             to="/contact"
-            className="hidden items-center rounded-full bg-forest-900 px-6 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-forest-800 xl:inline-flex"
+            className={cn(
+              "hidden items-center rounded-full px-6 py-2.5 text-sm font-medium transition-colors xl:inline-flex",
+              lightNav
+                ? "bg-gold-400 text-forest-950 hover:bg-gold-300"
+                : "bg-forest-900 text-cream hover:bg-forest-800",
+            )}
           >
             Get in Touch
           </Link>
 
           <button
-            className="text-forest-950 xl:hidden"
+            className={lightNav ? "text-cream xl:hidden" : "text-forest-950 xl:hidden"}
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -155,16 +233,34 @@ export function Navbar() {
       {open && (
         <div className="border-t border-forest-900/10 bg-cream px-6 py-6 xl:hidden">
           <nav className="flex flex-col gap-5">
-            {links.map((link) => (
-              <NavLink
-                key={link.href}
-                to={link.href}
-                onClick={() => setOpen(false)}
-                className="text-base font-medium text-ink-700"
-              >
-                {link.label}
-              </NavLink>
-            ))}
+            {links.map((link) =>
+              link.children ? (
+                <div key={link.href}>
+                  <p className="text-base font-medium text-ink-700">{link.label}</p>
+                  <div className="mt-3 flex flex-col gap-3 border-l border-forest-900/10 pl-4">
+                    {link.children.map((child) => (
+                      <NavLink
+                        key={child.href}
+                        to={child.href}
+                        onClick={() => setOpen(false)}
+                        className="text-sm text-ink-500 hover:text-forest-900"
+                      >
+                        {child.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <NavLink
+                  key={link.href}
+                  to={link.href}
+                  onClick={() => setOpen(false)}
+                  className="text-base font-medium text-ink-700"
+                >
+                  {link.label}
+                </NavLink>
+              ),
+            )}
             <Link
               to="/contact"
               onClick={() => setOpen(false)}

@@ -3,6 +3,7 @@ import { Container } from "@/components/ui/Container";
 import { Card } from "@/components/ui/Card";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { growingSteps, labTestingPoints, usageInstructions } from "@/data/content";
 
 const stepIcons = [Sprout, Leaf, FlaskConical, Truck];
@@ -12,7 +13,14 @@ export function HowItWorks() {
     <>
       <PageHero
         eyebrow="From Seed to Table"
-        title="Our Growing Process"
+        title={
+          <>
+            Our Growing{" "}
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+              Process
+            </span>
+          </>
+        }
         description="Our transparent process ensures maximum nutrition and safety, every step of the way."
       />
 
@@ -61,16 +69,16 @@ export function HowItWorks() {
 
       <section className="bg-forest-900/[0.04] py-24 md:py-32">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow mb-4">Usage Instructions</p>
-            <h2 className="font-display text-3xl font-semibold text-forest-950 md:text-4xl">
-              How to Use Each Product
-            </h2>
-          </div>
+          <SectionHeading
+            eyebrow="Usage Instructions"
+            title="How to Use Each Product"
+            align="center"
+            className="mx-auto"
+          />
           <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-3">
             {usageInstructions.map((group, i) => (
               <Reveal key={group.title} delay={i * 0.1}>
-                <div className="h-full rounded-2xl border border-forest-900/8 bg-white p-8">
+                <div className="h-full rounded-2xl border border-forest-900/8 bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:border-gold-500/30 hover:shadow-soft">
                   <h3 className="font-display text-lg font-semibold text-forest-950">
                     {group.title}
                   </h3>

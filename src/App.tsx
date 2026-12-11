@@ -4,12 +4,14 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { SplashScreen } from "@/components/splash/SplashScreen";
+import { FaqChatbot } from "@/components/chat/FaqChatbot";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { RequireAdmin } from "@/components/auth/RequireAdmin";
 import { Home } from "@/pages/Home";
 import { About } from "@/pages/About";
+import { AboutMicrogreens } from "@/pages/AboutMicrogreens";
 import { Products } from "@/pages/Products";
 import { ProductDetail } from "@/pages/ProductDetail";
 import { Benefits } from "@/pages/Benefits";
@@ -27,14 +29,20 @@ import { AdminLogin } from "@/pages/admin/AdminLogin";
 import { AdminLayout } from "@/pages/admin/AdminLayout";
 import { AdminDashboard } from "@/pages/admin/AdminDashboard";
 import { AdminProducts } from "@/pages/admin/AdminProducts";
+import { AdminWorkshops } from "@/pages/admin/AdminWorkshops";
 import { AdminOrders } from "@/pages/admin/AdminOrders";
+import { AdminQuotations } from "@/pages/admin/AdminQuotations";
+import { Privacy, Terms } from "@/pages/Legal";
+import { FindYourGreens } from "@/pages/FindYourGreens";
+import { AdminInbox } from "@/pages/admin/AdminInbox";
+import { AdminCustomers } from "@/pages/admin/AdminCustomers";
+import { AdminInventory } from "@/pages/admin/AdminInventory";
+import { AdminPhotos } from "@/pages/admin/AdminPhotos";
+import { AdminSettings } from "@/pages/admin/AdminSettings";
 
 const SPLASH_KEY = "arka-splash-seen";
 
-// TEMP: while the splash is still being reviewed, always show it instead of
-// once per browser session -- flip back to false before this goes live so
-// real visitors aren't forced through a 30s intro on every repeat visit.
-const ALWAYS_SHOW_SPLASH = true;
+const ALWAYS_SHOW_SPLASH = false;
 
 function shouldShowSplash() {
   if (ALWAYS_SHOW_SPLASH) return true;
@@ -67,6 +75,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
         <main className="flex-1">{children}</main>
         <Footer />
       </div>
+      <FaqChatbot />
     </>
   );
 }
@@ -89,7 +98,14 @@ export default function App() {
             >
               <Route index element={<AdminDashboard />} />
               <Route path="products" element={<AdminProducts />} />
+              <Route path="workshops" element={<AdminWorkshops />} />
               <Route path="orders" element={<AdminOrders />} />
+              <Route path="quotations" element={<AdminQuotations />} />
+              <Route path="inventory" element={<AdminInventory />} />
+              <Route path="customers" element={<AdminCustomers />} />
+              <Route path="inbox" element={<AdminInbox />} />
+              <Route path="photos" element={<AdminPhotos />} />
+              <Route path="settings" element={<AdminSettings />} />
             </Route>
 
             <Route
@@ -99,13 +115,17 @@ export default function App() {
                   <Routes>
                     <Route path="/" element={<Home />} />
                     <Route path="/about" element={<About />} />
+                    <Route path="/about-microgreens" element={<AboutMicrogreens />} />
                     <Route path="/products" element={<Products />} />
+                    <Route path="/find-your-greens" element={<FindYourGreens />} />
                     <Route path="/products/:id" element={<ProductDetail />} />
                     <Route path="/benefits" element={<Benefits />} />
                     <Route path="/how-it-works" element={<HowItWorks />} />
                     <Route path="/workshops" element={<Workshops />} />
                     <Route path="/testimonials" element={<Testimonials />} />
                     <Route path="/blog" element={<Blog />} />
+                    <Route path="/privacy" element={<Privacy />} />
+                    <Route path="/terms" element={<Terms />} />
                     <Route path="/faq" element={<FAQ />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/checkout" element={<Checkout />} />

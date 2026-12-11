@@ -10,7 +10,7 @@ export const testimonials: Testimonial[] = [
     name: "Priya Sharma",
     location: "Bangalore",
     rating: 5,
-    text: "ARKA GREENS has completely transformed my health! The microgreens are incredibly fresh and nutrient-dense. I've noticed significant improvements in my energy levels and digestion.",
+    text: "Arka Greens has completely transformed my health! The microgreens are incredibly fresh and nutrient-dense. I have noticed clear improvements in my energy levels and digestion.",
   },
   {
     name: "Rajesh Kumar",
@@ -22,7 +22,7 @@ export const testimonials: Testimonial[] = [
     name: "Ananya Patel",
     location: "Bangalore",
     rating: 5,
-    text: "I started using ARKA GREENS sprouts for my morning smoothies. The difference in how I feel is remarkable. More energy, better digestion, and clearer skin!",
+    text: "I started using Arka Greens sprouts for my morning smoothies. The difference in how I feel is remarkable. More energy, better digestion, and clearer skin!",
   },
   {
     name: "Vikram Singh",
@@ -53,12 +53,12 @@ export const faqs: FAQItem[] = [
   {
     question: "What are microgreens?",
     answer:
-      "Microgreens are young seedlings of vegetables, herbs, and other plants harvested 7-14 days after germination. They are nutrient-dense, containing up to 40 times more nutrients than mature plants.",
+      "Microgreens are young seedlings of vegetables, herbs, and other plants harvested 7–14 days after germination. They are nutrient-dense, containing up to 40 times more nutrients than mature plants.",
   },
   {
     question: "How should I store microgreens?",
     answer:
-      "Store microgreens in the refrigerator in a sealed container or bag. They typically stay fresh for 5-7 days. Keep them dry and away from direct sunlight.",
+      "Store microgreens in the refrigerator in a sealed container or bag. They typically stay fresh for 5–7 days. Keep them dry and away from direct sunlight.",
   },
   {
     question: "Can I eat microgreens raw?",
@@ -68,17 +68,17 @@ export const faqs: FAQItem[] = [
   {
     question: "Are your products organic?",
     answer:
-      "Yes, all ARKA GREENS products are 100% organic, grown without synthetic pesticides or chemicals. We are certified organic and lab-tested for safety and purity.",
+      "Yes, all Arka Greens products are 100% organic, grown without synthetic pesticides or chemicals. We are certified organic and lab-tested for safety and purity.",
   },
   {
     question: "How often should I consume microgreens?",
     answer:
-      "You can consume microgreens daily. Start with small quantities (1-2 tablespoons) and increase gradually. They are safe for daily consumption as part of a balanced diet.",
+      "You can consume microgreens daily. Start with small quantities (1–2 tablespoons) and increase gradually. They are safe for daily consumption as part of a balanced diet.",
   },
   {
     question: "Are microgreens safe for children and pets?",
     answer:
-      "Yes, microgreens are safe for children. For pets, most varieties are safe, but consult your veterinarian first. Some varieties like cilantro and flax should be given in moderation.",
+      "Yes, microgreens are suitable for children as part of a balanced diet. For pets, please check with your veterinarian before feeding any variety.",
   },
   {
     question: "What is the difference between microgreens and sprouts?",
@@ -88,7 +88,7 @@ export const faqs: FAQItem[] = [
   {
     question: "How long does delivery take?",
     answer:
-      "We deliver fresh products within 24-48 hours of order placement. Delivery times may vary based on your location.",
+      "We deliver fresh products within 24–48 hours of order placement. Delivery times may vary based on your location.",
   },
   {
     question: "Can I grow my own microgreens at home?",
@@ -108,7 +108,7 @@ export const faqs: FAQItem[] = [
   {
     question: "How are your products tested?",
     answer:
-      "Every batch undergoes rigorous lab testing for microbial safety, pesticide absence, nutrient density, and freshness. We maintain the highest quality standards.",
+      "Every batch undergoes rigorous lab testing for microbial safety, pesticide absence, nutrient density, and freshness. We follow strict quality standards at every step.",
   },
 ];
 
@@ -121,9 +121,9 @@ export interface BlogPost {
 
 export const blogPosts: BlogPost[] = [
   {
-    title: "The Power of Microgreens: 40x More Nutrients",
+    title: "The Power of Microgreens: Up to 40x More Nutrients",
     excerpt:
-      "Discover why microgreens are nature's most nutrient-dense foods and how they can transform your health.",
+      "Discover why microgreens are some of nature's most nutrient-dense foods and how they can fit into a healthier daily routine.",
     category: "Nutrition",
     date: "Mar 1, 2026",
   },
@@ -141,13 +141,13 @@ export const blogPosts: BlogPost[] = [
   },
   {
     title: "Edible Flowers: Nature's Colorful Superfoods",
-    excerpt: "Explore the nutritional and medicinal benefits of edible flowers.",
+    excerpt: "Explore the nutritional value and culinary uses of edible flowers.",
     category: "Superfood Benefits",
     date: "Feb 20, 2026",
   },
   {
     title: "Detoxification: The Natural Way with Greens",
-    excerpt: "How microgreens and sprouts support your body's natural detoxification process.",
+    excerpt: "How microgreens and sprouts fit into a clean, balanced eating routine.",
     category: "Health",
     date: "Feb 15, 2026",
   },
@@ -168,11 +168,11 @@ export const keyNutrients: NutrientItem[] = [
   { name: "Vitamins A, C, E, K", benefit: "Antioxidant protection and immune support" },
   { name: "B-Complex Vitamins", benefit: "Energy production and nervous system support" },
   { name: "Minerals", benefit: "Calcium, iron, magnesium, zinc, potassium for overall health" },
-  { name: "Chlorophyll", benefit: "Blood purification and detoxification" },
+  { name: "Chlorophyll", benefit: "The green pigment that gives microgreens their colour" },
   { name: "Enzymes", benefit: "Digestive support and nutrient absorption" },
-  { name: "Amino Acids", benefit: "Complete protein for muscle and tissue repair" },
-  { name: "Antioxidants", benefit: "Protection against oxidative stress and aging" },
-  { name: "Phytonutrients", benefit: "Plant compounds with powerful health benefits" },
+  { name: "Amino Acids", benefit: "Building blocks of protein that support muscle and tissue health" },
+  { name: "Antioxidants", benefit: "Help the body manage oxidative stress" },
+  { name: "Phytonutrients", benefit: "Natural plant compounds linked to good health" },
   { name: "Omega-3 Fatty Acids", benefit: "Heart and brain health support" },
 ];
 
@@ -180,7 +180,7 @@ export const growingSteps = [
   { title: "Sourcing", description: "Premium organic seeds selected from trusted suppliers" },
   { title: "Growing", description: "Cultivated in controlled environments with optimal conditions" },
   { title: "Testing", description: "Lab tested for purity, potency, and safety" },
-  { title: "Delivery", description: "Fresh delivery within 24-48 hours" },
+  { title: "Delivery", description: "Fresh delivery within 24–48 hours" },
 ];
 
 export const labTestingPoints = [
@@ -204,7 +204,7 @@ export const usageInstructions = [
     title: "Sprouts",
     steps: [
       "Rinse thoroughly with water",
-      "Eat raw or lightly cooked",
+      "Eat raw, or lightly cook them for children, the elderly and pregnant women",
       "Add to salads, wraps, or bowls",
       "Store in refrigerator for freshness",
     ],

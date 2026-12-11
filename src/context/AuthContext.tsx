@@ -7,6 +7,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<api.AuthUser>;
   signup: (name: string, email: string, password: string) => Promise<api.AuthUser>;
   logout: () => Promise<void>;
+  updateProfile: (name: string) => Promise<api.AuthUser>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -40,8 +41,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
+  async function updateProfile(name: string) {
+    const updatedUser = await api.updateMyProfile({ name });
+    setUser(updatedUser);
+    return updatedUser;
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

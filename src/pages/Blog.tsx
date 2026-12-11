@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
@@ -32,7 +32,14 @@ export function Blog() {
     <>
       <PageHero
         eyebrow="Knowledge Hub"
-        title="The Journal"
+        title={
+          <>
+            The{" "}
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+              Journal
+            </span>
+          </>
+        }
         description="Articles, recipes, and wellness tips to support your health journey."
       />
 
@@ -53,10 +60,6 @@ export function Blog() {
                     <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-500">
                       {post.excerpt}
                     </p>
-                    <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-forest-900 transition-colors group-hover:text-gold-600">
-                      Read Article
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </span>
                   </div>
                 </article>
               </Reveal>

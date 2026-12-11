@@ -113,6 +113,59 @@ GROW_KITS = [
 ]
 
 
+WORKSHOPS = [
+    {
+        "id": "workshop-beginner",
+        "level": "Beginner",
+        "name": "Grow at Home",
+        "duration": "1 Day",
+        "schedule": "10 AM – 6 PM",
+        "tagline": "Start growing your own microgreens with confidence",
+        "sort_order": 0,
+        "topics": [
+            "Seed sourcing and selection",
+            "Growing conditions and setup",
+            "Daily care: watering, light, climate",
+            "Harvesting at peak nutrition",
+            "Troubleshooting common issues",
+        ],
+    },
+    {
+        "id": "workshop-intermediate",
+        "level": "Intermediate",
+        "name": "Grow & Sell",
+        "duration": "2 Days",
+        "schedule": "10 AM – 6 PM",
+        "tagline": "Scale up production and start selling what you grow",
+        "featured": True,
+        "sort_order": 1,
+        "topics": [
+            "Multi-variety cultivation at scale",
+            "Growing condition optimization for yield",
+            "Harvesting, food safety, and shelf life",
+            "Pricing and packaging your produce",
+            "Local selling channels and subscriptions",
+        ],
+    },
+    {
+        "id": "workshop-advanced",
+        "level": "Advanced",
+        "name": "Microgreens Business Blueprint",
+        "duration": "3 Days",
+        "schedule": "10 AM – 6 PM",
+        "tagline": "Build a real microgreens business from the ground up",
+        "sort_order": 2,
+        "topics": [
+            "Seed to harvest at commercial scale",
+            "Scaling production and equipment planning",
+            "Branding, packaging, and photography",
+            "Wholesale and chef/restaurant partnerships",
+            "Full business launch roadmap",
+        ],
+    },
+]
+
+
 def _slugify(name: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower())
     return slug.strip("-")
@@ -162,3 +215,48 @@ def seed_products(db: Session) -> None:
     db.add_all(products)
     db.commit()
     print(f"[seed] Seeded {len(products)} products into the database")
+
+
+def seed_workshops(db: Session) -> None:
+    already_seeded = db.scalar(select(models.Workshop.id).limit(1))
+    if already_seeded:
+        return
+
+    workshops = [
+        models.Workshop(
+            id=w["id"],
+            level=w["level"],
+            name=w["name"],
+            duration=w["duration"],
+            schedule=w["schedule"],
+            tagline=w["tagline"],
+            is_featured=w.get("featured", False),
+            sort_order=w["sort_order"],
+            topics=json.dumps(w["topics"]),
+        )
+        for w in WORKSHOPS
+    ]
+
+    db.add_all(workshops)
+    db.commit()
+    print(f"[seed] Seeded {len(workshops)} workshops into the database")
+
+
+def seed_business_profile(db: Session) -> None:
+    if db.get(models.BusinessProfile, 1):
+        return
+
+    db.add(
+        models.BusinessProfile(
+            id=1,
+            company_name="Arka Greens",
+            address="Bangalore, Karnataka, India",
+            phone="+91 81974 69989",
+            email="arkagreens99@gmail.com",
+        )
+    )
+    db.commit()
+    print(
+        "[seed] Seeded a default business profile -- fill in GSTIN and bank "
+        "details from Admin > Settings before using invoices/quotations for real."
+    )

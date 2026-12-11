@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   BadgeCheck,
@@ -24,16 +24,155 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { useCart } from "@/context/CartContext";
+import { cn } from "@/lib/utils";
 import { testimonials, certifications } from "@/data/content";
 import { fetchProducts, type Product } from "@/lib/api";
+import { useSiteImages } from "@/lib/siteImages";
 import { ProductCard, formatINR } from "@/pages/Products";
+import {
+  BusinessBanner,
+  CoreValues,
+  GrowthTimeline,
+  ImpactNumbers,
+  MicroVsSprouts,
+  OrderSteps,
+  QuizBanner,
+  SubscriptionPlans,
+  TrustStrip,
+  VisionMission,
+  WhatAreMicrogreens,
+} from "@/components/home/HomeSections";
 import heroMicrogreens from "@/assets/hero-microgreens.webp";
 import heroFlowers from "@/assets/hero-flowers.webp";
 import heroSprouting from "@/assets/hero-sprouting.webp";
 
+const defaultHeroSlides = [
+  { src: heroMicrogreens, alt: "Freshly harvested microgreens", label: "Microgreens" },
+  { src: heroSprouting, alt: "Fresh sprouts growing in a tray", label: "Sprouts" },
+  { src: heroFlowers, alt: "Vibrant edible flowers", label: "Edible Flowers" },
+];
+
+const HERO_SLIDE_DURATION = 5000;
+
+function HeroVisual() {
+  const img = useSiteImages();
+  const heroSlides = defaultHeroSlides.map((slide, i) => ({ ...slide, src: img(`hero-${i + 1}`, slide.src) }));
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => {
+      setActive((i) => (i + 1) % heroSlides.length);
+    }, HERO_SLIDE_DURATION);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  return (
+    <Reveal
+      delay={0.2}
+      className="relative"
+    >
+      <motion.div
+        onHoverStart={() => setPaused(true)}
+        onHoverEnd={() => setPaused(false)}
+        className="relative overflow-hidden rounded-2xl border-[6px] border-cream shadow-[0_35px_70px_-20px_rgba(0,0,0,0.5)]"
+        initial={{ opacity: 0, scale: 0.94, rotate: -5 }}
+        whileInView={{ opacity: 1, scale: 1, rotate: 2 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className="relative h-[24rem] w-full sm:h-[30rem] lg:h-[34rem]">
+          {heroSlides.map((slide, i) => (
+            <motion.img
+              key={slide.src}
+              src={slide.src}
+              alt={slide.alt}
+              className="absolute inset-0 h-full w-full object-cover"
+              initial={false}
+              animate={
+                i === active
+                  ? { opacity: 1, scale: [1, 1.08] }
+                  : { opacity: 0, scale: 1 }
+              }
+              transition={{
+                opacity: { duration: 1.1, ease: "easeInOut" },
+                scale: { duration: HERO_SLIDE_DURATION / 1000 + 1, ease: "easeInOut" },
+              }}
+            />
+          ))}
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-forest-950/40 via-forest-950/5 to-transparent" />
+
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 p-5">
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={heroSlides[active].label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.35 }}
+              className="text-sm font-medium tracking-wide text-cream/90"
+            >
+              {heroSlides[active].label}
+            </motion.span>
+          </AnimatePresence>
+          <div className="flex gap-1.5">
+            {heroSlides.map((slide, i) => (
+              <button
+                key={slide.label}
+                onClick={() => setActive(i)}
+                aria-label={`Show ${slide.label}`}
+                className={cn(
+                  "h-1.5 rounded-full transition-all duration-300",
+                  i === active ? "w-6 bg-gold-400" : "w-1.5 bg-cream/40 hover:bg-cream/70",
+                )}
+              />
+            ))}
+          </div>
+        </div>
+      </motion.div>
+
+      <motion.div
+        className="absolute -left-4 bottom-6 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-soft sm:-left-8 sm:p-5"
+        initial={{ opacity: 0, y: 16, scale: 0.9 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.6, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <motion.span
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-forest-900/8 text-forest-900"
+          animate={{ y: [0, -4, 0] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+        >
+          <BadgeCheck className="h-5 w-5" />
+        </motion.span>
+        <div>
+          <p className="font-display text-sm font-semibold text-forest-950">100% Organic</p>
+          <p className="text-xs text-ink-500">Certified &amp; lab-tested</p>
+        </div>
+      </motion.div>
+
+      <motion.div
+        aria-hidden
+        className="absolute -right-10 -top-10 -z-10 h-44 w-44 rounded-full bg-gold-400/25 blur-3xl"
+        animate={{ x: [0, 18, 0], y: [0, -14, 0] }}
+        transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <motion.div
+        aria-hidden
+        className="absolute -bottom-14 -left-10 -z-10 h-36 w-36 rounded-full bg-forest-600/20 blur-3xl"
+        animate={{ x: [0, -14, 0], y: [0, 12, 0] }}
+        transition={{ duration: 13, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+      />
+    </Reveal>
+  );
+}
+
 const categories = [
   {
     title: "Microgreens",
+    key: "category-microgreens",
     description: "29 varieties of fresh, nutrient-dense microgreens",
     icon: Leaf,
     href: "/products",
@@ -41,6 +180,7 @@ const categories = [
   },
   {
     title: "Sprouts",
+    key: "category-sprouts",
     description: "Living superfoods rich in enzymes and nutrients",
     icon: Sprout,
     href: "/products",
@@ -48,6 +188,7 @@ const categories = [
   },
   {
     title: "Edible Flowers",
+    key: "category-flowers",
     description: "Nature's colorful superfoods for your plate",
     icon: Flower2,
     href: "/products",
@@ -140,6 +281,7 @@ function FeaturedKitCard({ kit }: { kit: Product }) {
 const FEATURED_NAMES = ["Wheatgrass", "Mung Bean", "Nasturtium"];
 
 export function Home() {
+  const img = useSiteImages();
   const [products, setProducts] = useState<Product[]>([]);
 
   useEffect(() => {
@@ -153,36 +295,50 @@ export function Home() {
 
   return (
     <>
-      <section className="overflow-hidden pb-20 pt-36 md:pb-28 md:pt-44">
-        <Container>
+      <section className="relative overflow-hidden bg-forest-950 pb-28 pt-40 md:pb-36 md:pt-48">
+        <div className="bg-noise pointer-events-none absolute inset-0 opacity-[0.15]" />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-gold-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-forest-600/20 blur-3xl" />
+        <Container className="relative">
           <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-20">
             <div>
               <Reveal>
-                <div className="mb-7 inline-flex items-center gap-2 rounded-full bg-forest-900/[0.06] px-4 py-2">
-                  <Sparkles className="h-3.5 w-3.5 text-gold-600" />
-                  <span className="text-xs font-medium tracking-wide text-forest-900">
+                <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/10 px-4 py-2">
+                  <motion.span
+                    animate={{ rotate: [0, 15, -10, 0], scale: [1, 1.15, 1] }}
+                    transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-gold-400" />
+                  </motion.span>
+                  <span className="text-xs font-medium tracking-wide text-cream">
                     Nature's Nutrient Powerhouse
                   </span>
                 </div>
               </Reveal>
               <Reveal delay={0.08}>
-                <h1 className="font-display text-5xl font-semibold leading-[1.08] text-forest-950 md:text-6xl">
-                  Fresh Microgreens &amp; Superfoods for Optimal Health
+                <h1 className="font-display text-4xl font-semibold leading-[1.1] text-cream sm:text-5xl xl:text-[3.4rem]">
+                  Fresh Microgreens &amp; Superfoods for{" "}
+                  <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+                    Optimal Health
+                  </span>
                 </h1>
               </Reveal>
               <Reveal delay={0.16}>
-                <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-500">
+                <p className="mt-7 max-w-xl text-lg leading-relaxed text-cream/70">
                   Discover the power of nutrient-dense microgreens, sprouts, and edible flowers.
                   Grown with care, delivered fresh, designed to transform your health.
                 </p>
               </Reveal>
               <Reveal delay={0.24}>
                 <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-                  <Button href="/products">
+                  <Button href="/products" variant="accent">
                     Explore Products <ArrowRight className="h-4 w-4" />
                   </Button>
-                  <Button href="/how-it-works" variant="outline">
-                    Our Growing Process
+                  <Button
+                    href="/how-it-works"
+                    variant="outlineLight"
+                  >
+                    Learn More <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </Reveal>
@@ -190,46 +346,29 @@ export function Home() {
                 <div className="mt-14 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
                   {heroStats.map((stat) => (
                     <div key={stat.label}>
-                      <p className="font-display text-2xl font-semibold text-forest-950 md:text-3xl">
+                      <p className="whitespace-nowrap font-display text-2xl font-semibold text-cream md:text-3xl">
                         {stat.value}
                       </p>
-                      <p className="mt-1 text-xs tracking-wide text-ink-500 uppercase">{stat.label}</p>
+                      <p className="mt-1 text-xs tracking-wide text-cream/55 uppercase">{stat.label}</p>
                     </div>
                   ))}
                 </div>
               </Reveal>
             </div>
 
-            <Reveal delay={0.2} className="relative">
-              <div className="relative overflow-hidden rounded-3xl shadow-soft">
-                <motion.img
-                  src={heroMicrogreens}
-                  alt="Freshly harvested microgreens"
-                  className="h-[24rem] w-full object-cover sm:h-[30rem] lg:h-[34rem]"
-                  animate={{ scale: [1, 1.06, 1] }}
-                  transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-forest-950/35 via-transparent to-transparent" />
-              </div>
-              <div className="absolute -left-4 bottom-6 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-soft sm:-left-8 sm:p-5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-forest-900/8 text-forest-900">
-                  <BadgeCheck className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-display text-sm font-semibold text-forest-950">100% Organic</p>
-                  <p className="text-xs text-ink-500">Certified &amp; lab-tested</p>
-                </div>
-              </div>
-            </Reveal>
+            <HeroVisual />
           </div>
         </Container>
       </section>
+
+      <TrustStrip />
+      <WhatAreMicrogreens />
 
       <section className="py-24 md:py-32">
         <Container>
           <SectionHeading
             eyebrow="Our Product Range"
-            title="Microgreen Varieties, Sprouts &amp; Edible Flowers"
+            title="Microgreen Varieties, Sprouts & Edible Flowers"
             description="Carefully curated products to support your wellness journey, from seed to plate."
           />
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -238,7 +377,7 @@ export function Home() {
                 <Link to={cat.href} className="group block overflow-hidden rounded-2xl">
                   <div className="relative h-72 overflow-hidden rounded-2xl">
                     <img
-                      src={cat.image}
+                      src={img(cat.key, cat.image)}
                       alt={cat.title}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
@@ -314,18 +453,22 @@ export function Home() {
         </Container>
       </section>
 
+      <QuizBanner />
+
+      <GrowthTimeline />
+
       <section className="py-24 md:py-32">
         <Container>
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:items-center">
             <Reveal className="relative">
               <div className="relative overflow-hidden rounded-3xl">
-                <img src={heroSprouting} alt="" className="h-[26rem] w-full object-cover" />
+                <img src={img("why-us", heroSprouting)} alt="" className="h-[26rem] w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-forest-950/50 via-transparent to-transparent" />
               </div>
               <div className="absolute -bottom-8 -right-4 rounded-2xl bg-white p-6 shadow-soft md:right-6">
                 <p className="font-display text-3xl font-semibold text-forest-950">40x</p>
                 <p className="mt-1 max-w-[10rem] text-xs leading-snug text-ink-500">
-                  More nutrients than mature plants
+                  Up to 40x more nutrients than mature plants
                 </p>
               </div>
             </Reveal>
@@ -363,7 +506,12 @@ export function Home() {
         </Container>
       </section>
 
-      <section className="hairline" />
+      <VisionMission />
+      <ImpactNumbers />
+      <MicroVsSprouts />
+      <CoreValues />
+      <SubscriptionPlans />
+      <OrderSteps />
 
       <section className="py-16 md:py-20">
         <Container>
@@ -422,9 +570,10 @@ export function Home() {
         </Container>
       </section>
 
+      <BusinessBanner />
+
       <section className="pb-24 md:pb-32">
         <Container>
-          <div className="hairline mb-16" />
           <div className="relative overflow-hidden rounded-3xl bg-forest-950 px-8 py-16 text-center md:px-16 md:py-20">
             <div className="bg-noise pointer-events-none absolute inset-0 opacity-[0.1]" />
             <Reveal className="relative">
@@ -435,7 +584,7 @@ export function Home() {
               <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-cream/70">
                 Fresh, organic, nutrient-dense superfoods delivered to your doorstep.
               </p>
-              <Button href="/contact" className="mt-9 bg-gold-400 text-forest-950 hover:bg-gold-300">
+              <Button href="/contact" variant="accent" className="mt-9">
                 Get Started Today <ArrowRight className="h-4 w-4" />
               </Button>
             </Reveal>

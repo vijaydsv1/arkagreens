@@ -29,6 +29,13 @@ def _to_read(product: models.Product) -> schemas.ProductRead:
         is_featured=product.is_featured,
         image_url=product.image_url,
         details=json.loads(product.details) if product.details else None,
+        guide_description=product.guide_description,
+        guide_harvest_window=product.guide_harvest_window,
+        guide_shelf_life=product.guide_shelf_life,
+        guide_how_to_grow=json.loads(product.guide_how_to_grow) if product.guide_how_to_grow else None,
+        guide_storage_seeds=product.guide_storage_seeds,
+        guide_storage_harvested=product.guide_storage_harvested,
+        guide_how_to_use=json.loads(product.guide_how_to_use) if product.guide_how_to_use else None,
         created_at=product.created_at,
         updated_at=product.updated_at,
     )
@@ -71,6 +78,15 @@ def create_product(
         is_active=payload.is_active,
         is_featured=payload.is_featured,
         details=json.dumps(payload.details) if payload.details else None,
+        guide_description=payload.guide_description,
+        guide_harvest_window=payload.guide_harvest_window,
+        guide_shelf_life=payload.guide_shelf_life,
+        guide_how_to_grow=json.dumps([s.model_dump() for s in payload.guide_how_to_grow])
+        if payload.guide_how_to_grow
+        else None,
+        guide_storage_seeds=payload.guide_storage_seeds,
+        guide_storage_harvested=payload.guide_storage_harvested,
+        guide_how_to_use=json.dumps(payload.guide_how_to_use) if payload.guide_how_to_use else None,
     )
     db.add(product)
     db.commit()
@@ -93,6 +109,12 @@ def update_product(
     if "details" in updates:
         details = updates.pop("details")
         product.details = json.dumps(details) if details else None
+    if "guide_how_to_grow" in updates:
+        steps = updates.pop("guide_how_to_grow")
+        product.guide_how_to_grow = json.dumps(steps) if steps else None
+    if "guide_how_to_use" in updates:
+        bullets = updates.pop("guide_how_to_use")
+        product.guide_how_to_use = json.dumps(bullets) if bullets else None
     for field, value in updates.items():
         setattr(product, field, value)
 

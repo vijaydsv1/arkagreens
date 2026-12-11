@@ -23,6 +23,11 @@ class UserRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class HowToGrowStep(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=1, max_length=1000)
+
+
 class ProductCreate(BaseModel):
     id: str = Field(min_length=1, max_length=150)
     name: str = Field(min_length=1, max_length=200)
@@ -34,6 +39,15 @@ class ProductCreate(BaseModel):
     is_active: bool = True
     is_featured: bool = False
     details: list[str] | None = None
+    # Optional per-product growing-guide override -- null means "use the
+    # shared category guide" (unchanged default behavior).
+    guide_description: str | None = Field(default=None, max_length=2000)
+    guide_harvest_window: str | None = Field(default=None, max_length=200)
+    guide_shelf_life: str | None = Field(default=None, max_length=200)
+    guide_how_to_grow: list[HowToGrowStep] | None = None
+    guide_storage_seeds: str | None = Field(default=None, max_length=1000)
+    guide_storage_harvested: str | None = Field(default=None, max_length=1000)
+    guide_how_to_use: list[str] | None = None
 
 
 class ProductUpdate(BaseModel):
@@ -46,6 +60,13 @@ class ProductUpdate(BaseModel):
     is_active: bool | None = None
     is_featured: bool | None = None
     details: list[str] | None = None
+    guide_description: str | None = Field(default=None, max_length=2000)
+    guide_harvest_window: str | None = Field(default=None, max_length=200)
+    guide_shelf_life: str | None = Field(default=None, max_length=200)
+    guide_how_to_grow: list[HowToGrowStep] | None = None
+    guide_storage_seeds: str | None = Field(default=None, max_length=1000)
+    guide_storage_harvested: str | None = Field(default=None, max_length=1000)
+    guide_how_to_use: list[str] | None = None
 
 
 class ProductRead(BaseModel):
@@ -60,8 +81,175 @@ class ProductRead(BaseModel):
     is_featured: bool
     image_url: str | None
     details: list[str] | None
+    guide_description: str | None
+    guide_harvest_window: str | None
+    guide_shelf_life: str | None
+    guide_how_to_grow: list[HowToGrowStep] | None
+    guide_storage_seeds: str | None
+    guide_storage_harvested: str | None
+    guide_how_to_use: list[str] | None
     created_at: datetime
     updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class WorkshopCreate(BaseModel):
+    id: str = Field(min_length=1, max_length=150)
+    level: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    duration: str = Field(min_length=1, max_length=100)
+    schedule: str = Field(min_length=1, max_length=100)
+    tagline: str = Field(default="", max_length=300)
+    price: float | None = Field(default=None, gt=0)
+    is_featured: bool = False
+    is_active: bool = True
+    sort_order: int = 0
+    topics: list[str] = Field(default_factory=list)
+
+
+class WorkshopUpdate(BaseModel):
+    level: str | None = Field(default=None, min_length=1, max_length=50)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    duration: str | None = Field(default=None, min_length=1, max_length=100)
+    schedule: str | None = Field(default=None, min_length=1, max_length=100)
+    tagline: str | None = Field(default=None, max_length=300)
+    price: float | None = Field(default=None, gt=0)
+    is_featured: bool | None = None
+    is_active: bool | None = None
+    sort_order: int | None = None
+    topics: list[str] | None = None
+
+
+class WorkshopRead(BaseModel):
+    id: str
+    level: str
+    name: str
+    duration: str
+    schedule: str
+    tagline: str
+    price: float | None
+    is_featured: bool
+    is_active: bool
+    sort_order: int
+    topics: list[str]
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class BusinessProfileUpdate(BaseModel):
+    company_name: str = Field(min_length=1, max_length=200)
+    address: str = Field(default="", max_length=2000)
+    gstin: str = Field(default="", max_length=20)
+    phone: str = Field(default="", max_length=30)
+    email: str = Field(default="", max_length=320)
+    bank_name: str = Field(default="", max_length=200)
+    bank_account_number: str = Field(default="", max_length=50)
+    bank_ifsc: str = Field(default="", max_length=20)
+    terms: str = Field(default="", max_length=4000)
+
+
+class BusinessProfileRead(BaseModel):
+    company_name: str
+    address: str
+    gstin: str
+    phone: str
+    email: str
+    bank_name: str
+    bank_account_number: str
+    bank_ifsc: str
+    terms: str
+    signature_url: str | None
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class QuotationItemCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=1000)
+    unit: str = Field(default="", max_length=100)
+    unit_price: float = Field(gt=0)
+    quantity: int = Field(gt=0, le=999)
+    taxable: bool = True
+
+
+class QuotationCreate(BaseModel):
+    customer_name: str = Field(min_length=1, max_length=200)
+    company_name: str = Field(default="", max_length=200)
+    phone: str = Field(default="", max_length=30)
+    email: str = Field(default="", max_length=320)
+    address: str = Field(default="", max_length=2000)
+    customer_gstin: str = Field(default="", max_length=20)
+    activity_name: str = Field(default="", max_length=200)
+    activity_participants: str = Field(default="", max_length=100)
+    activity_date: datetime | None = None
+    activity_timing: str = Field(default="", max_length=100)
+    valid_until: datetime
+    tax_rate: float = Field(default=0, ge=0, le=100)
+    rounding_adjustment: float = Field(default=0, ge=-1000, le=1000)
+    notes: str = Field(default="", max_length=2000)
+    terms: str = Field(default="", max_length=4000)
+    items: list[QuotationItemCreate] = Field(min_length=1)
+
+
+class QuotationUpdate(BaseModel):
+    customer_name: str | None = Field(default=None, min_length=1, max_length=200)
+    company_name: str | None = Field(default=None, max_length=200)
+    phone: str | None = Field(default=None, max_length=30)
+    email: str | None = Field(default=None, max_length=320)
+    address: str | None = Field(default=None, max_length=2000)
+    customer_gstin: str | None = Field(default=None, max_length=20)
+    activity_name: str | None = Field(default=None, max_length=200)
+    activity_participants: str | None = Field(default=None, max_length=100)
+    activity_date: datetime | None = None
+    activity_timing: str | None = Field(default=None, max_length=100)
+    valid_until: datetime | None = None
+    tax_rate: float | None = Field(default=None, ge=0, le=100)
+    rounding_adjustment: float | None = Field(default=None, ge=-1000, le=1000)
+    notes: str | None = Field(default=None, max_length=2000)
+    terms: str | None = Field(default=None, max_length=4000)
+    status: str | None = Field(default=None, pattern="^(draft|sent|accepted|rejected)$")
+    items: list[QuotationItemCreate] | None = None
+
+
+class QuotationItemRead(BaseModel):
+    name: str
+    description: str
+    unit: str
+    unit_price: float
+    quantity: int
+    taxable: bool
+
+    model_config = {"from_attributes": True}
+
+
+class QuotationRead(BaseModel):
+    id: int
+    customer_name: str
+    company_name: str
+    phone: str
+    email: str
+    address: str
+    customer_gstin: str
+    activity_name: str
+    activity_participants: str
+    activity_date: datetime | None
+    activity_timing: str
+    valid_until: datetime
+    tax_rate: float
+    rounding_adjustment: float
+    notes: str
+    terms: str
+    status: str
+    subtotal: float
+    tax_amount: float
+    total: float
+    created_at: datetime
+    updated_at: datetime
+    items: list[QuotationItemRead]
 
     model_config = {"from_attributes": True}
 
@@ -78,6 +266,35 @@ class ContactRead(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class MessageRead(BaseModel):
+    id: int
+    name: str
+    email: str
+    subject: str
+    message: str
+    is_read: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class MessageUpdate(BaseModel):
+    is_read: bool
+
+
+class CustomerRead(BaseModel):
+    id: int
+    name: str
+    email: str
+    created_at: datetime
+    order_count: int
+    total_spent: float
+
+
+class StockUpdate(BaseModel):
+    stock_quantity: int = Field(ge=0, le=1_000_000)
 
 
 class NewsletterCreate(BaseModel):
@@ -174,8 +391,20 @@ class OrderStatusUpdate(BaseModel):
     fulfillment_status: str = Field(pattern="^(new|contacted|fulfilled|cancelled)$")
 
 
+class ChangePasswordPayload(BaseModel):
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+class ProfileUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
 class AdminStats(BaseModel):
     total_orders: int
     new_orders: int
     total_products: int
     low_stock_products: int
+    unread_messages: int = 0
+    subscribers: int = 0
+    customers: int = 0

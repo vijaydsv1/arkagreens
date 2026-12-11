@@ -1,40 +1,40 @@
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500&family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Playfair Display", ui-serif, Georgia, serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   /* Warm ivory ground */
-  --color-cream: #faf7f0;
-  --color-cream-dark: #f1ead9;
+  --color-cream: #fcfaf8;
+  --color-cream-dark: #efeae2;
 
   /* Deep forest green — primary */
-  --color-forest-950: #0e1f16;
-  --color-forest-900: #142a1e;
-  --color-forest-800: #1c3826;
-  --color-forest-700: #23492f;
-  --color-forest-600: #2f5c3d;
-  --color-forest-500: #3f7350;
+  --color-forest-950: #0f2c1a;
+  --color-forest-900: #1a4d2e;
+  --color-forest-800: #226239;
+  --color-forest-700: #2d7447;
+  --color-forest-600: #3a8a54;
+  --color-forest-500: #4f772d;
 
   /* True brand green — matches the actual Arka Greens logo (lighter/more
      vibrant than the near-black forest-950/900 used for dark UI surfaces) */
-  --color-brand-green: #1b5e35;
+  --color-brand-green: #1a4d2e;
 
   /* Brass / gold — accent */
-  --color-gold-300: #e5cd9e;
-  --color-gold-400: #d4b483;
-  --color-gold-500: #bd9863;
-  --color-gold-600: #a17b48;
-  --color-gold-700: #7d5f38;
+  --color-gold-300: #f3bfae;
+  --color-gold-400: #eb9a80;
+  --color-gold-500: #e07a5f;
+  --color-gold-600: #bf5638;
+  --color-gold-700: #94402a;
 
   /* Ink text */
-  --color-ink-900: #191d19;
-  --color-ink-700: #3a4139;
-  --color-ink-500: #6b7568;
+  --color-ink-900: #1d212b;
+  --color-ink-700: #3b414d;
+  --color-ink-500: #5c6370;
   --color-ink-300: #a8b0a3;
 
-  --shadow-soft: 0 20px 60px -20px rgb(14 31 22 / 0.25);
+  --shadow-soft: 0 20px 60px -20px rgb(15 44 26 / 0.22);
 }
 
 @layer base {
@@ -58,7 +58,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -66,7 +66,7 @@
   .eyebrow {
     font-family: var(--font-sans);
     font-weight: 600;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     font-size: 0.75rem;
     color: var(--color-gold-600);

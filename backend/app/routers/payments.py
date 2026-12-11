@@ -1,7 +1,10 @@
+import hashlib
+import hmac
+import json
 import os
 
 import razorpay
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -87,6 +90,40 @@ def create_payment_order(
     )
 
 
+def _mark_paid(order: models.Order, razorpay_payment_id: str, db: Session) -> None:
+    """Flip an order to paid and send the notification email, exactly once.
+
+    Called from both the client-driven /verify flow and the /webhook
+    reconciliation path -- idempotent so it's safe if both fire for the
+    same order.
+    """
+    if order.payment_status == "paid":
+        return
+
+    order.payment_status = "paid"
+    order.razorpay_payment_id = razorpay_payment_id
+    db.commit()
+
+    lines = "\n".join(
+        f"  - {item.quantity} x {item.name} ({item.unit}) @ Rs.{item.unit_price:.2f}"
+        for item in order.items
+    )
+    send_notification(
+        subject=f"Payment received from {order.customer_name} (Rs.{order.total:.2f})",
+        body=(
+            f"Customer: {order.customer_name}\n"
+            f"Phone: {order.phone}\n"
+            f"Email: {order.email}\n"
+            f"Address: {order.address}\n"
+            f"Notes: {order.notes or '(none)'}\n\n"
+            f"Items:\n{lines}\n\n"
+            f"Total: Rs.{order.total:.2f}\n\n"
+            f"Razorpay payment ID: {order.razorpay_payment_id}\n"
+            "Payment has been verified and collected."
+        ),
+    )
+
+
 @router.post("/verify", response_model=schemas.PaymentVerifyResponse)
 def verify_payment(payload: schemas.PaymentVerify, db: Session = Depends(get_db)):
     order = db.scalar(
@@ -110,27 +147,47 @@ def verify_payment(payload: schemas.PaymentVerify, db: Session = Depends(get_db)
         db.commit()
         raise HTTPException(status_code=400, detail="Payment verification failed")
 
-    order.payment_status = "paid"
-    order.razorpay_payment_id = payload.razorpay_payment_id
-    db.commit()
-
-    lines = "\n".join(
-        f"  - {item.quantity} x {item.name} ({item.unit}) @ Rs.{item.unit_price:.2f}"
-        for item in order.items
-    )
-    send_notification(
-        subject=f"Payment received from {order.customer_name} (Rs.{order.total:.2f})",
-        body=(
-            f"Customer: {order.customer_name}\n"
-            f"Phone: {order.phone}\n"
-            f"Email: {order.email}\n"
-            f"Address: {order.address}\n"
-            f"Notes: {order.notes or '(none)'}\n\n"
-            f"Items:\n{lines}\n\n"
-            f"Total: Rs.{order.total:.2f}\n\n"
-            f"Razorpay payment ID: {order.razorpay_payment_id}\n"
-            "Payment has been verified and collected."
-        ),
-    )
+    _mark_paid(order, payload.razorpay_payment_id, db)
 
     return schemas.PaymentVerifyResponse(db_order_id=order.id, payment_status=order.payment_status)
+
+
+@router.post("/webhook", include_in_schema=False)
+async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
+    """Server-to-server reconciliation for payments the browser never
+    reports back (tab closed, network drop, etc. before the client-side
+    `handler` callback fires). Configure this URL in the Razorpay Dashboard
+    -> Webhooks, subscribed to `payment.captured` and `payment.failed`.
+    """
+    webhook_secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+    if not webhook_secret:
+        raise HTTPException(status_code=503, detail="Webhook not configured")
+
+    body = await request.body()
+    signature = request.headers.get("X-Razorpay-Signature", "")
+    expected = hmac.new(webhook_secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        raise HTTPException(status_code=400, detail="Invalid webhook signature")
+
+    event = json.loads(body)
+    event_type = event.get("event")
+    payment_entity = event.get("payload", {}).get("payment", {}).get("entity", {})
+    razorpay_order_id = payment_entity.get("order_id")
+    razorpay_payment_id = payment_entity.get("id")
+
+    if not razorpay_order_id:
+        return {"status": "ignored"}
+
+    order = db.scalar(
+        select(models.Order).where(models.Order.razorpay_order_id == razorpay_order_id)
+    )
+    if not order:
+        return {"status": "ignored"}
+
+    if event_type == "payment.captured":
+        _mark_paid(order, razorpay_payment_id, db)
+    elif event_type == "payment.failed" and order.payment_status == "pending":
+        order.payment_status = "failed"
+        db.commit()
+
+    return {"status": "ok"}

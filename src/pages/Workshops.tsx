@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Check,
   Clock,
@@ -14,10 +15,11 @@ import { cn } from "@/lib/utils";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Button } from "@/components/ui/Button";
 import { Accordion } from "@/components/ui/Accordion";
+import { fetchWorkshops, type Workshop } from "@/lib/api";
 import {
-  workshops,
   onlineWorkshop,
   whyAttend,
   learningSteps,
@@ -25,11 +27,16 @@ import {
   workshopFaqs,
 } from "@/data/workshops";
 
+function formatINR(value: number) {
+  return `₹${value.toLocaleString("en-IN")}`;
+}
+
 const levelStyles: Record<string, string> = {
   Beginner: "bg-forest-900/8 text-forest-900",
   Intermediate: "bg-gold-400/20 text-gold-700",
   Advanced: "bg-forest-950 text-cream",
 };
+const defaultLevelStyle = "bg-forest-900/8 text-forest-900";
 
 const whyAttendIcons = [Sparkles, TrendingUp, Leaf, FlaskConical];
 
@@ -38,11 +45,24 @@ const WHATSAPP_LINK =
   encodeURIComponent("Hi Arka Greens, I'd like to know more about your microgreens workshops. My name and location:");
 
 export function Workshops() {
+  const [workshops, setWorkshops] = useState<Workshop[]>([]);
+
+  useEffect(() => {
+    fetchWorkshops().then(setWorkshops);
+  }, []);
+
   return (
     <>
       <PageHero
         eyebrow="Learn to Grow"
-        title="Microgreens Workshops"
+        title={
+          <>
+            Microgreens{" "}
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+              Workshops
+            </span>
+          </>
+        }
         description="Hands-on, in-person training in Bangalore — or a condensed live online session. Open to individuals, corporate teams, colleges, and institutions across industries."
       />
 
@@ -53,7 +73,7 @@ export function Workshops() {
               const Icon = whyAttendIcons[i];
               return (
                 <Reveal key={item.title} delay={i * 0.08}>
-                  <div className="h-full rounded-2xl border border-forest-900/8 bg-white p-6">
+                  <div className="h-full rounded-2xl border border-forest-900/8 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-gold-500/30 hover:shadow-soft">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-900/8 text-forest-900">
                       <Icon className="h-5 w-5" />
                     </span>
@@ -73,25 +93,25 @@ export function Workshops() {
 
       <section className="bg-forest-900/[0.04] py-24 md:py-32">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow mb-4">In-Person Training</p>
-            <h2 className="font-display text-3xl font-semibold text-forest-950 md:text-4xl">
-              Three Levels, Start to Finish
-            </h2>
-            <p className="mt-5 text-lg leading-relaxed text-ink-500">
-              Every level covers the full cycle — seed sourcing, growing conditions, and
-              harvesting — from scratch to a finished tray, with daily sessions from{" "}
-              <span className="font-medium text-forest-900">10 AM to 6 PM</span>.
-            </p>
-          </div>
+          <SectionHeading
+            eyebrow="In-Person Training"
+            title="Three Levels, Start to Finish"
+            align="center"
+            className="mx-auto"
+          />
+          <p className="mx-auto mt-5 max-w-2xl text-center text-lg leading-relaxed text-ink-500">
+            Every level covers the full cycle — seed sourcing, growing conditions, and harvesting
+            — from scratch to a finished tray, with daily sessions from{" "}
+            <span className="font-medium text-forest-900">10 AM to 6 PM</span>.
+          </p>
 
           <div className="mx-auto mt-14 grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-3">
             {workshops.map((w, i) => (
               <Reveal key={w.id} delay={i * 0.1}>
                 <div
                   className={cn(
-                    "flex h-full flex-col rounded-2xl bg-white p-8",
-                    w.featured
+                    "flex h-full flex-col rounded-2xl bg-white p-8 transition-transform duration-300 hover:-translate-y-1",
+                    w.is_featured
                       ? "border-2 border-gold-500 shadow-soft"
                       : "border border-forest-900/10",
                   )}
@@ -99,7 +119,7 @@ export function Workshops() {
                   <span
                     className={cn(
                       "inline-block w-fit rounded-full px-3 py-1 text-xs font-semibold",
-                      levelStyles[w.level],
+                      levelStyles[w.level] ?? defaultLevelStyle,
                     )}
                   >
                     {w.level}
@@ -130,7 +150,10 @@ export function Workshops() {
                   </ul>
 
                   <p className="mt-6 text-sm font-medium text-ink-500">
-                    Price <span className="text-forest-900">To Be Announced</span>
+                    Price{" "}
+                    <span className="text-forest-900">
+                      {w.price != null ? formatINR(w.price) : "Price on request"}
+                    </span>
                   </p>
                   <Button href="/contact" className="mt-3 w-full justify-center">
                     Enquire Now
@@ -144,12 +167,12 @@ export function Workshops() {
 
       <section className="py-24 md:py-32">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow mb-4">The Curriculum</p>
-            <h2 className="font-display text-3xl font-semibold text-forest-950 md:text-4xl">
-              What You&rsquo;ll Learn
-            </h2>
-          </div>
+          <SectionHeading
+            eyebrow="The Curriculum"
+            title="What You'll Learn"
+            align="center"
+            className="mx-auto"
+          />
           <div className="mx-auto mt-14 max-w-2xl">
             {learningSteps.map((step, i) => (
               <Reveal key={step.title} delay={i * 0.08}>
@@ -186,7 +209,10 @@ export function Workshops() {
               </span>
             </Reveal>
             <Reveal delay={0.08}>
-              <p className="eyebrow mb-2">Prefer to Join Remotely?</p>
+              <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-forest-900/10 bg-forest-900/[0.04] px-4 py-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-gold-500" />
+                <span className="eyebrow">Prefer to Join Remotely?</span>
+              </span>
               <h3 className="font-display text-2xl font-semibold text-forest-950">
                 {onlineWorkshop.name}
               </h3>
@@ -205,7 +231,7 @@ export function Workshops() {
               </ul>
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <p className="text-sm font-medium text-ink-500">
-                  Price <span className="text-forest-900">To Be Announced</span>
+                  Price <span className="text-forest-900">on request</span>
                 </p>
                 <Button href="/contact" variant="outline">
                   Enquire Now
@@ -218,16 +244,13 @@ export function Workshops() {
 
       <section className="py-24 md:py-32">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow mb-4">Who It&rsquo;s For</p>
-            <h2 className="font-display text-3xl font-semibold text-forest-950 md:text-4xl">
-              Built for Every Kind of Grower
-            </h2>
-            <p className="mt-5 text-lg leading-relaxed text-ink-500">
-              From a first tray on the kitchen counter to a full business plan — no prior farming
-              experience required.
-            </p>
-          </div>
+          <SectionHeading
+            eyebrow="Who It's For"
+            title="Built for Every Kind of Grower"
+            description="From a first tray on the kitchen counter to a full business plan — no prior farming experience required."
+            align="center"
+            className="mx-auto"
+          />
           <div className="mx-auto mt-12 flex max-w-3xl flex-wrap items-center justify-center gap-3">
             {audiences.map((a, i) => (
               <Reveal key={a} delay={Math.min(i * 0.04, 0.3)}>
@@ -242,12 +265,12 @@ export function Workshops() {
 
       <section className="bg-forest-900/[0.04] py-24 md:py-32">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow mb-4">Questions</p>
-            <h2 className="font-display text-3xl font-semibold text-forest-950 md:text-4xl">
-              Workshop FAQs
-            </h2>
-          </div>
+          <SectionHeading
+            eyebrow="Questions"
+            title="Workshop FAQs"
+            align="center"
+            className="mx-auto"
+          />
           <Reveal className="mx-auto mt-12 max-w-2xl">
             <Accordion items={workshopFaqs} />
           </Reveal>
@@ -272,7 +295,10 @@ export function Workshops() {
           </Reveal>
 
           <Reveal delay={0.1} className="mx-auto mt-12 max-w-2xl rounded-3xl bg-forest-950 px-8 py-12 text-center">
-            <p className="eyebrow text-gold-400">Ready to Start?</p>
+            <span className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/5 px-4 py-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold-400" />
+              <span className="eyebrow text-gold-400">Ready to Start?</span>
+            </span>
             <h3 className="mt-3 font-display text-2xl font-semibold text-cream md:text-3xl">
               Reserve Your Spot Today
             </h3>
@@ -290,7 +316,7 @@ export function Workshops() {
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp Us
               </a>
-              <Button href="/contact" variant="outline" className="border-cream/30 text-cream hover:bg-cream/10">
+              <Button href="/contact" variant="outlineLight">
                 Contact Page
               </Button>
             </div>

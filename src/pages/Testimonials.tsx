@@ -10,8 +10,15 @@ export function Testimonials() {
     <>
       <PageHero
         eyebrow="Customer Testimonials"
-        title="Loved by Our Community"
-        description="Hear from our satisfied customers about their ARKA GREENS experience."
+        title={
+          <>
+            Loved by Our{" "}
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+              Community
+            </span>
+          </>
+        }
+        description="Hear from our satisfied customers about their Arka Greens experience."
       />
 
       <section className="py-24 md:py-32">

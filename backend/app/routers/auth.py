@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -7,9 +9,15 @@ from app.database import get_db
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+# Secure defaults to off for local http:// dev, same-site defaults to "lax"
+# since the common deployment puts the API on a subdomain of the frontend
+# (e.g. api.example.com + example.com). If the frontend and API end up on
+# unrelated domains, set COOKIE_SAMESITE=none (which also requires
+# COOKIE_SECURE=true -- browsers reject SameSite=None without Secure).
 COOKIE_KWARGS = {
     "httponly": True,
-    "samesite": "lax",
+    "samesite": os.getenv("COOKIE_SAMESITE", "lax"),
+    "secure": os.getenv("COOKIE_SECURE", "false").strip().lower() == "true",
     "max_age": auth.TOKEN_TTL_DAYS * 24 * 60 * 60,
     "path": "/",
 }

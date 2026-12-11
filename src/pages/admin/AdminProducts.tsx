@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, Upload, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, X, ChevronDown, ChevronUp } from "lucide-react";
 import {
   fetchAdminProducts,
   createProduct,
@@ -22,6 +22,8 @@ const categories: ProductCategory[] = ["microgreen", "sprout", "flower", "kit"];
 const inputClass =
   "w-full rounded-lg border border-forest-900/15 bg-white px-3 py-2 text-sm text-forest-950 outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20";
 
+type HowToGrowStepForm = { title: string; description: string };
+
 type FormState = {
   id: string;
   name: string;
@@ -32,6 +34,13 @@ type FormState = {
   stock_quantity: string;
   is_active: boolean;
   is_featured: boolean;
+  guide_description: string;
+  guide_harvest_window: string;
+  guide_shelf_life: string;
+  guide_how_to_grow: HowToGrowStepForm[];
+  guide_storage_seeds: string;
+  guide_storage_harvested: string;
+  guide_how_to_use: string[];
 };
 
 const emptyForm: FormState = {
@@ -44,7 +53,26 @@ const emptyForm: FormState = {
   stock_quantity: "0",
   is_active: true,
   is_featured: false,
+  guide_description: "",
+  guide_harvest_window: "",
+  guide_shelf_life: "",
+  guide_how_to_grow: [],
+  guide_storage_seeds: "",
+  guide_storage_harvested: "",
+  guide_how_to_use: [],
 };
+
+function hasGuideOverride(product: Product) {
+  return Boolean(
+    product.guide_description ||
+      product.guide_harvest_window ||
+      product.guide_shelf_life ||
+      product.guide_how_to_grow ||
+      product.guide_storage_seeds ||
+      product.guide_storage_harvested ||
+      product.guide_how_to_use,
+  );
+}
 
 export function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -56,6 +84,7 @@ export function AdminProducts() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
 
   function loadProducts() {
     setLoading(true);
@@ -70,6 +99,7 @@ export function AdminProducts() {
     setEditing(null);
     setForm(emptyForm);
     setImageFile(null);
+    setShowGuide(false);
     setError("");
     setShowForm(true);
   }
@@ -86,8 +116,16 @@ export function AdminProducts() {
       stock_quantity: String(product.stock_quantity),
       is_active: product.is_active,
       is_featured: product.is_featured,
+      guide_description: product.guide_description ?? "",
+      guide_harvest_window: product.guide_harvest_window ?? "",
+      guide_shelf_life: product.guide_shelf_life ?? "",
+      guide_how_to_grow: product.guide_how_to_grow ?? [],
+      guide_storage_seeds: product.guide_storage_seeds ?? "",
+      guide_storage_harvested: product.guide_storage_harvested ?? "",
+      guide_how_to_use: product.guide_how_to_use ?? [],
     });
     setImageFile(null);
+    setShowGuide(hasGuideOverride(product));
     setError("");
     setShowForm(true);
   }
@@ -98,11 +136,49 @@ export function AdminProducts() {
     setProducts((prev) => prev.filter((p) => p.id !== product.id));
   }
 
+  function addGrowStep() {
+    setForm((f) => ({
+      ...f,
+      guide_how_to_grow: [...f.guide_how_to_grow, { title: "", description: "" }],
+    }));
+  }
+
+  function updateGrowStep(index: number, patch: Partial<HowToGrowStepForm>) {
+    setForm((f) => ({
+      ...f,
+      guide_how_to_grow: f.guide_how_to_grow.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+    }));
+  }
+
+  function removeGrowStep(index: number) {
+    setForm((f) => ({ ...f, guide_how_to_grow: f.guide_how_to_grow.filter((_, i) => i !== index) }));
+  }
+
+  function addUsageBullet() {
+    setForm((f) => ({ ...f, guide_how_to_use: [...f.guide_how_to_use, ""] }));
+  }
+
+  function updateUsageBullet(index: number, value: string) {
+    setForm((f) => ({
+      ...f,
+      guide_how_to_use: f.guide_how_to_use.map((b, i) => (i === index ? value : b)),
+    }));
+  }
+
+  function removeUsageBullet(index: number) {
+    setForm((f) => ({ ...f, guide_how_to_use: f.guide_how_to_use.filter((_, i) => i !== index) }));
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
     setSaving(true);
     try {
+      const validSteps = form.guide_how_to_grow.filter(
+        (s) => s.title.trim() && s.description.trim(),
+      );
+      const validBullets = form.guide_how_to_use.map((b) => b.trim()).filter(Boolean);
+
       const payload = {
         name: form.name,
         category: form.category,
@@ -112,6 +188,13 @@ export function AdminProducts() {
         stock_quantity: Number(form.stock_quantity),
         is_active: form.is_active,
         is_featured: form.is_featured,
+        guide_description: form.guide_description.trim() || null,
+        guide_harvest_window: form.guide_harvest_window.trim() || null,
+        guide_shelf_life: form.guide_shelf_life.trim() || null,
+        guide_how_to_grow: validSteps.length > 0 ? validSteps : null,
+        guide_storage_seeds: form.guide_storage_seeds.trim() || null,
+        guide_storage_harvested: form.guide_storage_harvested.trim() || null,
+        guide_how_to_use: validBullets.length > 0 ? validBullets : null,
       };
 
       let saved: Product;
@@ -287,6 +370,180 @@ export function AdminProducts() {
                   />
                 )}
               </div>
+              <div className="border-t border-forest-900/10 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowGuide((v) => !v)}
+                  className="flex w-full items-center justify-between text-xs font-medium text-forest-950"
+                >
+                  <span>
+                    Growing Guide Override (optional)
+                    <span className="ml-1.5 font-normal text-ink-500">
+                      — leave blank to use the shared {form.category} guide
+                    </span>
+                  </span>
+                  {showGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </button>
+
+                {showGuide && (
+                  <div className="mt-4 space-y-4 rounded-lg bg-forest-900/[0.03] p-3">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-forest-950">
+                        Description
+                      </label>
+                      <textarea
+                        value={form.guide_description}
+                        onChange={(e) =>
+                          setForm((f) => ({ ...f, guide_description: e.target.value }))
+                        }
+                        rows={2}
+                        placeholder="Shown at the top of the product detail page"
+                        className={inputClass}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-forest-950">
+                          Harvest Window
+                        </label>
+                        <input
+                          value={form.guide_harvest_window}
+                          onChange={(e) =>
+                            setForm((f) => ({ ...f, guide_harvest_window: e.target.value }))
+                          }
+                          placeholder="e.g. 7–14 days after sowing"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-forest-950">
+                          Shelf Life
+                        </label>
+                        <input
+                          value={form.guide_shelf_life}
+                          onChange={(e) =>
+                            setForm((f) => ({ ...f, guide_shelf_life: e.target.value }))
+                          }
+                          placeholder="e.g. 5–7 days, refrigerated"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <label className="text-xs font-medium text-forest-950">
+                          How It&rsquo;s Grown Steps
+                        </label>
+                        <button
+                          type="button"
+                          onClick={addGrowStep}
+                          className="flex items-center gap-1 text-xs font-medium text-forest-900 hover:underline"
+                        >
+                          <Plus className="h-3 w-3" />
+                          Add Step
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {form.guide_how_to_grow.map((step, i) => (
+                          <div key={i} className="flex gap-2">
+                            <div className="flex-1 space-y-1.5">
+                              <input
+                                value={step.title}
+                                onChange={(e) => updateGrowStep(i, { title: e.target.value })}
+                                placeholder={`Step ${i + 1} title`}
+                                className={inputClass}
+                              />
+                              <input
+                                value={step.description}
+                                onChange={(e) =>
+                                  updateGrowStep(i, { description: e.target.value })
+                                }
+                                placeholder="Step description"
+                                className={inputClass}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeGrowStep(i)}
+                              aria-label="Remove step"
+                              className="flex h-fit items-center justify-center rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-forest-950">
+                          Storage — Seeds
+                        </label>
+                        <textarea
+                          value={form.guide_storage_seeds}
+                          onChange={(e) =>
+                            setForm((f) => ({ ...f, guide_storage_seeds: e.target.value }))
+                          }
+                          rows={2}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-forest-950">
+                          Storage — Harvested
+                        </label>
+                        <textarea
+                          value={form.guide_storage_harvested}
+                          onChange={(e) =>
+                            setForm((f) => ({ ...f, guide_storage_harvested: e.target.value }))
+                          }
+                          rows={2}
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <label className="text-xs font-medium text-forest-950">
+                          How to Use (bullets)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={addUsageBullet}
+                          className="flex items-center gap-1 text-xs font-medium text-forest-900 hover:underline"
+                        >
+                          <Plus className="h-3 w-3" />
+                          Add Bullet
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {form.guide_how_to_use.map((bullet, i) => (
+                          <div key={i} className="flex gap-2">
+                            <input
+                              value={bullet}
+                              onChange={(e) => updateUsageBullet(i, e.target.value)}
+                              placeholder={`Bullet ${i + 1}`}
+                              className={inputClass}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeUsageBullet(i)}
+                              aria-label="Remove bullet"
+                              className="flex items-center justify-center rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex gap-6">
                 <label className="flex items-center gap-2 text-sm text-forest-950">
                   <input

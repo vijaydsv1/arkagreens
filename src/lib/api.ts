@@ -125,6 +125,14 @@ export function fetchMyOrders() {
   return get<OrderDetail[]>("/api/customers/me/orders");
 }
 
+export function updateMyProfile(payload: { name: string }) {
+  return send<AuthUser>("PATCH", "/api/customers/me", payload);
+}
+
+export function changeMyPassword(payload: { current_password: string; new_password: string }) {
+  return send<void>("POST", "/api/customers/me/change-password", payload);
+}
+
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
@@ -158,6 +166,11 @@ export function fetchMe() {
 
 export type ProductCategory = "microgreen" | "sprout" | "flower" | "kit";
 
+export interface HowToGrowStep {
+  title: string;
+  description: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -170,6 +183,15 @@ export interface Product {
   is_featured: boolean;
   image_url: string | null;
   details: string[] | null;
+  // Per-product growing-guide overrides -- null means "use the shared
+  // category guide" (src/data/products.ts categoryGuides).
+  guide_description: string | null;
+  guide_harvest_window: string | null;
+  guide_shelf_life: string | null;
+  guide_how_to_grow: HowToGrowStep[] | null;
+  guide_storage_seeds: string | null;
+  guide_storage_harvested: string | null;
+  guide_how_to_use: string[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -194,6 +216,13 @@ export interface ProductPayload {
   is_active: boolean;
   is_featured: boolean;
   details?: string[] | null;
+  guide_description?: string | null;
+  guide_harvest_window?: string | null;
+  guide_shelf_life?: string | null;
+  guide_how_to_grow?: HowToGrowStep[] | null;
+  guide_storage_seeds?: string | null;
+  guide_storage_harvested?: string | null;
+  guide_how_to_use?: string[] | null;
 }
 
 export function createProduct(payload: ProductPayload) {
@@ -228,6 +257,9 @@ export interface AdminStats {
   new_orders: number;
   total_products: number;
   low_stock_products: number;
+  unread_messages: number;
+  subscribers: number;
+  customers: number;
 }
 
 export function fetchAdminStats() {
@@ -246,4 +278,263 @@ export type FulfillmentStatus = "new" | "contacted" | "fulfilled" | "cancelled";
 
 export function updateOrderStatus(id: number, fulfillment_status: FulfillmentStatus) {
   return send<OrderDetail>("PATCH", `/api/admin/orders/${id}`, { fulfillment_status });
+}
+
+export function adminChangePassword(payload: { current_password: string; new_password: string }) {
+  return send<void>("POST", "/api/admin/change-password", payload);
+}
+
+// ---------------------------------------------------------------------------
+// Workshops
+// ---------------------------------------------------------------------------
+
+export interface Workshop {
+  id: string;
+  level: string;
+  name: string;
+  duration: string;
+  schedule: string;
+  tagline: string;
+  price: number | null;
+  is_featured: boolean;
+  is_active: boolean;
+  sort_order: number;
+  topics: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export function fetchWorkshops() {
+  return get<Workshop[]>("/api/workshops");
+}
+
+export function fetchAdminWorkshops() {
+  return get<Workshop[]>("/api/admin/workshops");
+}
+
+export interface WorkshopPayload {
+  id: string;
+  level: string;
+  name: string;
+  duration: string;
+  schedule: string;
+  tagline: string;
+  price: number | null;
+  is_featured: boolean;
+  is_active: boolean;
+  sort_order: number;
+  topics: string[];
+}
+
+export function createWorkshop(payload: WorkshopPayload) {
+  return post<Workshop>("/api/workshops", payload);
+}
+
+export function updateWorkshop(id: string, payload: Partial<Omit<WorkshopPayload, "id">>) {
+  return send<Workshop>("PUT", `/api/workshops/${id}`, payload);
+}
+
+export function deleteWorkshop(id: string) {
+  return send<void>("DELETE", `/api/workshops/${id}`);
+}
+
+// ---------------------------------------------------------------------------
+// Business profile (invoice/quotation letterhead details)
+// ---------------------------------------------------------------------------
+
+export interface BusinessProfile {
+  company_name: string;
+  address: string;
+  gstin: string;
+  phone: string;
+  email: string;
+  bank_name: string;
+  bank_account_number: string;
+  bank_ifsc: string;
+  terms: string;
+  signature_url: string | null;
+  updated_at: string;
+}
+
+export function fetchBusinessProfile() {
+  return get<BusinessProfile>("/api/admin/business-profile");
+}
+
+export function updateBusinessProfile(
+  payload: Omit<BusinessProfile, "updated_at" | "signature_url">,
+) {
+  return send<BusinessProfile>("PUT", "/api/admin/business-profile", payload);
+}
+
+export async function uploadBusinessSignature(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_URL}/api/admin/business-profile/signature`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+  return handleResponse<BusinessProfile>(res);
+}
+
+export function removeBusinessSignature() {
+  return send<BusinessProfile>("DELETE", "/api/admin/business-profile/signature");
+}
+
+// ---------------------------------------------------------------------------
+// Quotations
+// ---------------------------------------------------------------------------
+
+export type QuotationStatus = "draft" | "sent" | "accepted" | "rejected";
+
+export interface QuotationItem {
+  name: string;
+  description: string;
+  unit: string;
+  unit_price: number;
+  quantity: number;
+  taxable: boolean;
+}
+
+export interface Quotation {
+  id: number;
+  customer_name: string;
+  company_name: string;
+  phone: string;
+  email: string;
+  address: string;
+  customer_gstin: string;
+  activity_name: string;
+  activity_participants: string;
+  activity_date: string | null;
+  activity_timing: string;
+  valid_until: string;
+  tax_rate: number;
+  rounding_adjustment: number;
+  notes: string;
+  terms: string;
+  status: QuotationStatus;
+  subtotal: number;
+  tax_amount: number;
+  total: number;
+  created_at: string;
+  updated_at: string;
+  items: QuotationItem[];
+}
+
+export interface QuotationPayload {
+  customer_name: string;
+  company_name?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  customer_gstin?: string;
+  activity_name?: string;
+  activity_participants?: string;
+  activity_date?: string | null;
+  activity_timing?: string;
+  valid_until: string;
+  tax_rate: number;
+  rounding_adjustment?: number;
+  notes?: string;
+  terms?: string;
+  items: QuotationItem[];
+}
+
+export function fetchAdminQuotations() {
+  return get<Quotation[]>("/api/admin/quotations");
+}
+
+export function createQuotation(payload: QuotationPayload) {
+  return post<Quotation>("/api/admin/quotations", payload);
+}
+
+export function updateQuotation(id: number, payload: Partial<QuotationPayload> & { status?: QuotationStatus }) {
+  return send<Quotation>("PUT", `/api/admin/quotations/${id}`, payload);
+}
+
+export function deleteQuotation(id: number) {
+  return send<void>("DELETE", `/api/admin/quotations/${id}`);
+}
+
+
+// ---------------------------------------------------------------------------
+// Admin: stock, inbox, subscribers, customers, site photos
+// ---------------------------------------------------------------------------
+
+export function mediaUrl(path: string) {
+  return path.startsWith("http") ? path : `${API_URL}${path}`;
+}
+
+export function updateProductStock(id: string, stock_quantity: number) {
+  return send<Product>("PATCH", `/api/admin/products/${id}/stock`, { stock_quantity });
+}
+
+export interface InboxMessage {
+  id: number;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export function fetchMessages() {
+  return get<InboxMessage[]>("/api/admin/messages");
+}
+export function setMessageRead(id: number, is_read: boolean) {
+  return send<InboxMessage>("PATCH", `/api/admin/messages/${id}`, { is_read });
+}
+export function deleteMessage(id: number) {
+  return send<void>("DELETE", `/api/admin/messages/${id}`);
+}
+
+export interface Subscriber {
+  id: number;
+  email: string;
+  created_at: string;
+}
+export function fetchSubscribers() {
+  return get<Subscriber[]>("/api/admin/subscribers");
+}
+export function deleteSubscriber(id: number) {
+  return send<void>("DELETE", `/api/admin/subscribers/${id}`);
+}
+
+export interface Customer {
+  id: number;
+  name: string;
+  email: string;
+  created_at: string;
+  order_count: number;
+  total_spent: number;
+}
+export function fetchCustomers() {
+  return get<Customer[]>("/api/admin/customers");
+}
+
+export interface SiteSlot {
+  key: string;
+  label: string;
+  url: string | null;
+}
+export function fetchSiteImages() {
+  return get<Record<string, string>>("/api/site-images");
+}
+export function fetchSiteSlots() {
+  return get<SiteSlot[]>("/api/admin/site-slots");
+}
+export async function uploadSiteImage(key: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_URL}/api/admin/site-images/${key}`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+  return handleResponse<{ key: string; url: string }>(res);
+}
+export function resetSiteImage(key: string) {
+  return send<void>("DELETE", `/api/admin/site-images/${key}`);
 }

@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Leaf, Check, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Leaf, Sprout, Flower2, Check, Minus, Plus, Search, ShoppingBag, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Container } from "@/components/ui/Container";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero } from "@/components/ui/PageHero";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SubscriptionPlans } from "@/components/home/HomeSections";
 import { useCart } from "@/context/CartContext";
 import { fetchProducts, type Product } from "@/lib/api";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8001";
 
 const tabs = [
-  { key: "microgreen", label: "Microgreens" },
-  { key: "sprout", label: "Sprouts" },
-  { key: "flower", label: "Edible Flowers" },
+  { key: "microgreen", label: "Microgreens", icon: Leaf },
+  { key: "sprout", label: "Sprouts", icon: Sprout },
+  { key: "flower", label: "Edible Flowers", icon: Flower2 },
 ] as const;
 
 export function formatINR(value: number) {
@@ -26,13 +28,35 @@ export function ProductCard({ item }: { item: Product }) {
   const quantity = line?.quantity ?? 0;
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-forest-900/8 bg-white transition-all duration-300 hover:border-gold-500/40 hover:shadow-soft">
-      <Link to={`/products/${item.id}`} className="flex h-32 items-center justify-center overflow-hidden bg-forest-900/[0.05]">
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-forest-900/8 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-gold-500/40 hover:shadow-soft">
+      <Link
+        to={`/products/${item.id}`}
+        className={cn(
+          "relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br",
+          item.category === "flower"
+            ? "from-gold-300/30 via-gold-400/10 to-forest-900/5"
+            : item.category === "sprout"
+              ? "from-gold-300/20 via-forest-500/10 to-forest-900/5"
+              : "from-forest-600/20 via-forest-500/10 to-forest-900/5",
+        )}
+      >
         {item.image_url ? (
-          <img src={`${API_URL}${item.image_url}`} alt={item.name} className="h-full w-full object-cover" />
+          <img
+            src={`${API_URL}${item.image_url}`}
+            alt={item.name}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
         ) : (
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-forest-900 shadow-sm transition-colors group-hover:bg-gold-400 group-hover:text-forest-950">
-            <Leaf className="h-6 w-6" />
+          <>
+            <Leaf className="absolute -bottom-6 -right-4 h-28 w-28 rotate-12 text-forest-900/[0.06]" />
+            <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white text-forest-800 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:bg-forest-900 group-hover:text-cream">
+              {item.category === "flower" ? <Flower2 className="h-7 w-7" /> : item.category === "sprout" ? <Sprout className="h-7 w-7" /> : <Leaf className="h-7 w-7" />}
+            </span>
+          </>
+        )}
+        {item.is_featured && (
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2.5 py-1 text-[10px] font-semibold text-white">
+            <Star className="h-3 w-3 fill-current" /> Popular
           </span>
         )}
       </Link>
@@ -107,6 +131,7 @@ export function Products() {
   const [active, setActive] = useState<(typeof tabs)[number]["key"]>("microgreen");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
   const { lines, addItem, setQuantity } = useCart();
 
   useEffect(() => {
@@ -115,34 +140,64 @@ export function Products() {
       .finally(() => setLoading(false));
   }, []);
 
-  const activeItems = products.filter((p) => p.category === active);
+  const q = query.trim().toLowerCase();
+  const activeItems = products.filter(
+    (p) =>
+      p.category === active &&
+      (!q || p.name.toLowerCase().includes(q) || (p.benefits ?? "").toLowerCase().includes(q)),
+  );
+  const countFor = (key: string) => products.filter((p) => p.category === key).length;
   const growKits = products.filter((p) => p.category === "kit");
 
   return (
     <>
       <PageHero
         eyebrow="Shop Fresh"
-        title="Our Products"
+        title={
+          <>
+            Our{" "}
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+              Products
+            </span>
+          </>
+        }
         description="Discover our complete range of fresh, nutrient-dense microgreens, sprouts, and edible flowers. Each product is carefully grown and lab-tested for maximum nutrition and safety."
       />
 
       <section className="py-20 md:py-28">
         <Container>
-          <div className="mb-12 flex flex-wrap gap-3">
+          <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-3">
             {tabs.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActive(tab.key)}
                 className={cn(
-                  "rounded-full px-6 py-2.5 text-sm font-medium tracking-wide transition-colors",
+                  "flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-medium tracking-wide transition-colors",
                   active === tab.key
                     ? "bg-forest-900 text-cream"
                     : "border border-forest-900/15 text-ink-700 hover:border-forest-900/40",
                 )}
               >
+                <tab.icon className="h-4 w-4" />
                 {tab.label}
+                <span className={cn("rounded-full px-2 py-0.5 text-xs", active === tab.key ? "bg-cream/20" : "bg-forest-900/8")}>
+                  {countFor(tab.key)}
+                </span>
               </button>
             ))}
+          </div>
+          <label className="relative block w-full md:w-72">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search varieties or benefits"
+              aria-label="Search products"
+              className="w-full rounded-full border border-forest-900/15 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-forest-900"
+            />
+          </label>
           </div>
 
           <p className="mb-10 max-w-2xl text-ink-500">
@@ -156,24 +211,27 @@ export function Products() {
 
           {loading ? (
             <p className="text-ink-500">Loading products...</p>
+          ) : activeItems.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-forest-900/20 p-10 text-center text-ink-500">
+              No products match &ldquo;{query}&rdquo;. Try a different name or benefit.
+            </p>
           ) : (
             <ProductGrid items={activeItems} />
           )}
         </Container>
       </section>
 
+      <SubscriptionPlans />
+
       <section className="bg-forest-900/[0.04] py-20 md:py-28">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow mb-4">Grow Your Own</p>
-            <h2 className="font-display text-3xl font-semibold text-forest-950 md:text-4xl">
-              DIY Microgreen Grow Kits
-            </h2>
-            <p className="mt-5 text-lg leading-relaxed text-ink-500">
-              Grow your own fresh microgreens at home with our complete DIY kits — everything you
-              need to start your home growing journey.
-            </p>
-          </div>
+          <SectionHeading
+            eyebrow="Grow Your Own"
+            title="DIY Microgreen Grow Kits"
+            description="Grow your own fresh microgreens at home with our complete DIY kits — everything you need to start your home growing journey."
+            align="center"
+            className="mx-auto"
+          />
 
           <div className="mx-auto mt-14 grid max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
             {growKits.map((kit, i) => {
@@ -183,7 +241,7 @@ export function Products() {
                 <Reveal key={kit.id} delay={i * 0.1}>
                   <div
                     className={cn(
-                      "h-full rounded-2xl bg-white p-8",
+                      "h-full rounded-2xl bg-white p-8 transition-transform duration-300 hover:-translate-y-1",
                       kit.is_featured
                         ? "border-2 border-gold-500 shadow-soft"
                         : "border border-forest-900/10",

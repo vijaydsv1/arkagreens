@@ -15,8 +15,18 @@ interface RazorpayOptions {
   modal?: { ondismiss?: () => void };
 }
 
+interface RazorpayPaymentFailedResponse {
+  error: {
+    code: string;
+    description: string;
+    reason: string;
+    metadata?: { order_id?: string; payment_id?: string };
+  };
+}
+
 interface RazorpayInstance {
   open: () => void;
+  on: (event: "payment.failed", handler: (response: RazorpayPaymentFailedResponse) => void) => void;
 }
 
 declare global {
@@ -47,10 +57,17 @@ export function loadRazorpayScript(): Promise<void> {
   return loadPromise;
 }
 
-export async function openRazorpayCheckout(options: RazorpayOptions) {
+export async function openRazorpayCheckout(
+  options: RazorpayOptions,
+  onPaymentFailed?: (response: RazorpayPaymentFailedResponse) => void,
+) {
   await loadRazorpayScript();
   if (!window.Razorpay) {
     throw new Error("Could not load the payment gateway. Please try again.");
   }
-  new window.Razorpay(options).open();
+  const instance = new window.Razorpay(options);
+  if (onPaymentFailed) {
+    instance.on("payment.failed", onPaymentFailed);
+  }
+  instance.open();
 }

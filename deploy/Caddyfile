@@ -1,0 +1,16 @@
+arkagreens.com, www.arkagreens.com {
+	encode gzip zstd
+
+	# API and uploaded photos go to the FastAPI backend
+	@backend path /api/* /uploads/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	# Everything else is the built website (single-page app)
+	handle {
+		root * /opt/arkagreens/dist
+		try_files {path} /index.html
+		file_server
+	}
+}

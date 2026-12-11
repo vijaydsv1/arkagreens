@@ -10,7 +10,14 @@ export function FAQ() {
     <>
       <PageHero
         eyebrow="Got Questions?"
-        title="Frequently Asked Questions"
+        title={
+          <>
+            Frequently Asked{" "}
+            <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+              Questions
+            </span>
+          </>
+        }
         description="Find answers to common questions about our products and services."
       />
 

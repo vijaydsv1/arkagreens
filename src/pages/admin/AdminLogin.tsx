@@ -8,7 +8,7 @@ const inputClass =
   "w-full rounded-lg border border-forest-900/15 bg-white px-4 py-2.5 text-forest-950 placeholder-ink-300 outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20";
 
 export function AdminLogin() {
-  const { user, login, loading: authLoading } = useAuth();
+  const { user, login, logout, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +26,7 @@ export function AdminLogin() {
     try {
       const loggedInUser = await login(email, password);
       if (loggedInUser.role !== "admin") {
+        await logout();
         setError("This account doesn't have admin access.");
         return;
       }

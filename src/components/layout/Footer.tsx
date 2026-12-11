@@ -1,6 +1,8 @@
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Mail, Phone, MapPin, AtSign, Send } from "lucide-react";
+import { Mail, Phone, MapPin, AtSign, Send, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { subscribeNewsletter } from "@/lib/api";
 
 const explore = [
   { href: "/about", label: "About Us" },
@@ -8,6 +10,7 @@ const explore = [
   { href: "/benefits", label: "Benefits" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/workshops", label: "Workshops" },
+  { href: "/find-your-greens", label: "Find Your Greens" },
 ];
 
 const more = [
@@ -18,8 +21,63 @@ const more = [
 ];
 
 export function Footer() {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubscribe(e: FormEvent) {
+    e.preventDefault();
+    if (!email) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await subscribeNewsletter(email);
+      setSubscribed(true);
+      setEmail("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <footer className="bg-forest-950 text-cream">
+      <div className="border-b border-cream/10">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 py-10 text-center lg:flex-row lg:px-10 lg:text-left">
+          <div>
+            <p className="font-display text-xl font-semibold text-cream">Stay in the Loop</p>
+            <p className="mt-1 text-sm text-cream/60">
+              Fresh harvest updates, recipes, and wellness tips — no spam, ever.
+            </p>
+          </div>
+          <div className="w-full max-w-sm">
+            {subscribed ? (
+              <p className="text-sm font-medium text-gold-400">Thanks for subscribing!</p>
+            ) : (
+              <form onSubmit={handleSubscribe} className="flex w-full flex-col gap-2 sm:flex-row">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Your email address"
+                  className="w-full rounded-full border border-cream/20 bg-cream/5 px-5 py-2.5 text-sm text-cream placeholder-cream/40 outline-none focus:border-gold-400"
+                />
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-gold-400 px-5 py-2.5 text-sm font-medium text-forest-950 transition-colors hover:bg-gold-300 disabled:opacity-60"
+                >
+                  {submitting ? "..." : "Subscribe"} <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            )}
+            {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
+          </div>
+        </div>
+      </div>
       <div className="mx-auto max-w-6xl px-6 py-16 lg:px-10">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div>
@@ -102,7 +160,10 @@ export function Footer() {
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-cream/10 pt-8 text-xs text-cream/50 sm:flex-row">
           <p>&copy; {new Date().getFullYear()} Arka Greens. All rights reserved.</p>
-          <p>Terms of Service</p>
+          <div className="flex gap-5">
+            <Link to="/privacy" className="hover:text-cream">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-cream">Terms of Service</Link>
+          </div>
         </div>
       </div>
     </footer>
